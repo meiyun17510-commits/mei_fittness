@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mei Fitness｜清新活力互動健身工具</title>
+  <meta name="description" content="Mei Fitness 互動式健身小工具：每日課表紀錄、HIIT 間歇與休息計時器、BMI／TDEE 熱量與飲水計算機。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232D9D78'/%3E%3Cpath d='M16 36h8l5-14 7 24 5-12h7' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner container">
+      <a href="#dashboard" class="brand" data-nav="dashboard" aria-label="Mei Fitness 首頁">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <path d="M5 18h5.5l3.5-9.5 4.8 16 3.7-8.5H27" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Mei Fitness</strong>
+          <small>日常活力健身夥伴</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="主要功能選單">
+        <button class="nav-btn is-active" data-tab="dashboard" type="button">今日總覽</button>
+        <button class="nav-btn" data-tab="workouts" type="button">課表紀錄</button>
+        <button class="nav-btn" data-tab="timer" type="button">間歇計時器</button>
+        <button class="nav-btn" data-tab="calculator" type="button">熱量與飲水</button>
+      </nav>
+
+      <div class="topbar-status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span>今日進度 <strong id="header-progress">0%</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main container">
+    <!-- ==================== PANEL 1: DASHBOARD ==================== -->
+    <section id="panel-dashboard" class="tab-panel is-active" aria-labelledby="dashboard-heading">
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span class="pill pill-green" id="today-date-label">載入日期中...</span>
+            <span class="pill pill-coral" id="today-weekday-pill">今日訓練</span>
+          </div>
+          <h1 id="dashboard-heading" class="hero-title">早安！準備好動起來了嗎？</h1>
+          <p class="hero-quote" id="daily-quote">每天不需要做到完美，只要比昨天多動 10 分鐘，就是最棒的進步。</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" type="button" data-jump="timer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+              開始間歇計時
+            </button>
+            <button class="btn btn-secondary" type="button" data-jump="workouts">
+              查看今日課表
+            </button>
+            <button class="btn btn-ghost" id="btn-next-quote" type="button" title="換一句鼓勵的話">
+              換一句靈感
+            </button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-ring-card">
+            <svg class="progress-ring" viewBox="0 0 140 140" width="140" height="140">
+              <circle class="ring-track" cx="70" cy="70" r="56" />
+              <circle class="ring-fill" id="dash-ring-fill" cx="70" cy="70" r="56" />
+            </svg>
+            <div class="hero-ring-center">
+              <strong id="dash-ring-percent">0%</strong>
+              <span>今日課表</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Bento Metric Cards -->
+      <div class="bento-grid">
+        <!-- Workout Summary -->
+        <article class="card metric-card">
+          <div class="card-head">
+            <div class="icon-badge icon-green">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9v6"/><path d="M20 9v6"/><path d="M12 6.5v11"/></svg>
+            </div>
+            <div>
+              <h2>今日訓練進度</h2>
+              <p class="muted" id="dash-workout-sub">尚未安排動作</p>
+            </div>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-big" id="dash-workout-count">0 / 0</span>
+            <span class="metric-unit">項完成</span>
+          </div>
+          <div class="linear-bar">
+            <div class="linear-bar-fill" id="dash-workout-bar" style="width: 0%"></div>
+          </div>
+          <button class="text-link" type="button" data-jump="workouts">前往課表打卡 →</button>
+        </article>
+
+        <!-- Water Tracker -->
+        <article class="card metric-card">
+          <div class="card-head">
+            <div class="icon-badge icon-teal">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div>
+              <h2>今日飲水追蹤</h2>
+              <p class="muted">目標 <span id="water-goal-text">2000</span> ml</p>
+            </div>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-big" id="water-current-text">0</span>
+            <span class="metric-unit">ml (<span id="water-percent-text">0%</span>)</span>
+          </div>
+          <div class="linear-bar bar-teal">
+            <div class="linear-bar-fill" id="water-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="water-controls">
+            <button class="chip-btn" type="button" data-water="-250">-250 ml</button>
+            <button class="chip-btn chip-btn-primary" type="button" data-water="250">+250 ml</button>
+            <button class="chip-btn chip-btn-primary" type="button" data-water="500">+500 ml</button>
+          </div>
+        </article>
+
+        <!-- Calorie Summary -->
+        <article class="card metric-card">
+          <div class="card-head">
+            <div class="icon-badge icon-coral">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-3-2-5.5-3.5-8.5"/><path d="M8.5 14.5A6.5 6.5 0 0 0 12 22a6.5 6.5 0 0 0 6.5-6.5"/></svg>
+            </div>
+            <div>
+              <h2>每日目標熱量</h2>
+              <p class="muted" id="dash-goal-label">維持體態建議</p>
+            </div>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-big" id="dash-target-kcal">1,850</span>
+            <span class="metric-unit">kcal / 日</span>
+          </div>
+          <p class="muted small-note">
+            TDEE <strong id="dash-tdee-val">1,850</strong> kcal · 建議蛋白質 <strong id="dash-protein-val">116</strong> g
+          </p>
+          <button class="text-link" type="button" data-jump="calculator">調整身體數值 →</button>
+        </article>
+      </div>
+
+      <!-- Quick Preset Plans -->
+      <section class="section-block" aria-labelledby="presets-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="presets-heading">一鍵套用活力課表</h2>
+            <p class="muted">不確定今天練什麼？挑一組適合今天狀態的菜單直接加入今日課表。</p>
+          </div>
+        </div>
+        <div class="preset-grid">
+          <article class="card preset-card">
+            <div class="preset-top">
+              <span class="pill pill-green">10 分鐘・低強度</span>
+              <span class="preset-tag">伸展喚醒</span>
+            </div>
+            <h3>晨間舒展與體態喚醒</h3>
+            <p class="muted">舒緩肩頸緊繃、喚醒脊椎活動度，適合早晨起床或久坐辦公後。</p>
+            <ul class="preset-list">
+              <li>貓牛式脊椎伸展 · 2 組 × 10 次</li>
+              <li>胸椎旋轉伸展 · 左右各 8 次</li>
+              <li>下犬式小腿拉伸 · 2 組 × 30 秒</li>
+              <li>嬰兒式深呼吸放鬆 · 60 秒</li>
+            </ul>
+            <button class="btn btn-secondary btn-full" type="button" data-preset="morning">加入今日課表</button>
+          </article>
+
+          <article class="card preset-card">
+            <div class="preset-top">
+              <span class="pill pill-coral">15 分鐘・中強度</span>
+              <span class="preset-tag">核心燃脂</span>
+            </div>
+            <h3>居家無器材核心循環</h3>
+            <p class="muted">一張瑜珈墊就能開始，強化核心穩定度並溫和提升心率。</p>
+            <ul class="preset-list">
+              <li>開合跳熱身 · 2 組 × 45 秒</li>
+              <li>死蟲式核心控制 · 3 組 × 12 次</li>
+              <li>標準平板支撐 · 3 組 × 40 秒</li>
+              <li>登山者交替跑 · 3 組 × 30 秒</li>
+              <li>臀橋核心收緊 · 3 組 × 15 次</li>
+            </ul>
+            <button class="btn btn-secondary btn-full" type="button" data-preset="core">加入今日課表</button>
+          </article>
+
+          <article class="card preset-card">
+            <div class="preset-top">
+              <span class="pill pill-teal">25 分鐘・中高強度</span>
+              <span class="preset-tag">全身肌力</span>
+            </div>
+            <h3>全身平衡肌力入門</h3>
+            <p class="muted">兼顧下肢、上肢與核心的經典複合動作，建立基礎肌力與代謝。</p>
+            <ul class="preset-list">
+              <li>徒手深蹲 · 4 組 × 15 次</li>
+              <li>跪姿／標準伏地挺身 · 3 組 × 10 次</li>
+              <li>交替後撤弓箭步 · 3 組 × 12 次</li>
+              <li>俯身超人式背肌 · 3 組 × 15 次</li>
+              <li>側平板支撐 · 左右各 30 秒</li>
+            </ul>
+            <button class="btn btn-secondary btn-full" type="button" data-preset="fullbody">加入今日課表</button>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== PANEL 2: WORKOUT PLANNER ==================== -->
+    <section id="panel-workouts" class="tab-panel" aria-labelledby="workouts-heading">
+      <div class="page-header">
+        <div>
+          <h1 id="workouts-heading">每週課表與打卡紀錄</h1>
+          <p class="muted">安排一週訓練計畫，完成後打勾紀錄，資料會自動儲存在你的瀏覽器中。</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-ghost btn-sm" id="btn-clear-done" type="button">清除已完成</button>
+          <button class="btn btn-secondary btn-sm" id="btn-load-sample" type="button">載入範例課表</button>
+        </div>
+      </div>
+
+      <!-- Weekday Selector -->
+      <div class="weekday-bar" id="weekday-bar" role="tablist" aria-label="選擇星期"></div>
+
+      <div class="workouts-layout">
+        <!-- Add Exercise Card -->
+        <aside class="card form-card">
+          <h2>新增訓練動作</h2>
+          <form id="workout-form" class="stack-form">
+            <div class="field">
+              <label for="ex-name">動作名稱</label>
+              <input id="ex-name" type="text" placeholder="例如：高腳杯深蹲、慢跑" maxlength="60" required />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="ex-category">訓練部位</label>
+                <select id="ex-category">
+                  <option value="核心">核心</option>
+                  <option value="下肢">下肢</option>
+                  <option value="上肢">上肢</option>
+                  <option value="有氧">有氧</option>
+                  <option value="伸展">伸展</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-sets">組數 × 次數 / 時間</label>
+                <input id="ex-sets" type="text" placeholder="例如：3 組 × 12 次" maxlength="30" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="ex-note">動作提醒（選填）</label>
+              <input id="ex-note" type="text" placeholder="例如：注意核心收緊、慢慢下放" maxlength="80" />
+            </div>
+            <button class="btn btn-primary btn-full" type="submit">＋ 加入此日課表</button>
+          </form>
+        </aside>
+
+        <!-- Workout List Area -->
+        <div class="card list-card">
+          <div class="list-card-head">
+            <div>
+              <h2 id="selected-day-title">今日課表</h2>
+              <p class="muted" id="selected-day-stats">0 / 0 項完成</p>
+            </div>
+            <div class="filter-pills" id="category-filters" role="group" aria-label="部位篩選">
+              <button class="filter-pill is-active" data-cat="全部" type="button">全部</button>
+              <button class="filter-pill" data-cat="核心" type="button">核心</button>
+              <button class="filter-pill" data-cat="下肢" type="button">下肢</button>
+              <button class="filter-pill" data-cat="上肢" type="button">上肢</button>
+              <button class="filter-pill" data-cat="有氧" type="button">有氧</button>
+              <button class="filter-pill" data-cat="伸展" type="button">伸展</button>
+            </div>
+          </div>
+
+          <div class="linear-bar list-progress">
+            <div class="linear-bar-fill" id="day-progress-bar" style="width: 0%"></div>
+          </div>
+
+          <ul id="workout-list" class="workout-list" aria-live="polite"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: TIMER ==================== -->
+    <section id="panel-timer" class="tab-panel" aria-labelledby="timer-heading">
+      <div class="page-header">
+        <div>
+          <h1 id="timer-heading">間歇與組間休息計時器</h1>
+          <p class="muted">支援 Tabata／HIIT 循環計時與重訓組間倒數，搭配柔和提示音幫助專注節奏。</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-sound-toggle" type="button" aria-pressed="true">
+          🔔 提示音：開啟
+        </button>
+      </div>
+
+      <div class="timer-layout">
+        <!-- Timer Display Card -->
+        <div class="card timer-stage" id="timer-stage" data-phase="idle">
+          <div class="mode-switch" role="tablist" aria-label="計時器模式">
+            <button class="mode-btn is-active" data-mode="hiit" type="button">HIIT 間歇模式</button>
+            <button class="mode-btn" data-mode="rest" type="button">組間休息倒數</button>
+          </div>
+
+          <div class="timer-phase-badge" id="timer-phase-label">準備開始</div>
+
+          <div class="timer-ring-wrap">
+            <svg class="timer-svg" viewBox="0 0 260 260" width="260" height="260">
+              <circle class="timer-track" cx="130" cy="130" r="112" />
+              <circle class="timer-progress" id="timer-ring-fill" cx="130" cy="130" r="112" />
+            </svg>
+            <div class="timer-readout">
+              <div class="timer-clock" id="timer-clock">00:20</div>
+              <div class="timer-sub" id="timer-round-text">第 1 / 8 組</div>
+            </div>
+          </div>
+
+          <div class="timer-controls">
+            <button class="btn btn-primary btn-lg" id="btn-timer-start" type="button">開始計時</button>
+            <button class="btn btn-secondary" id="btn-timer-reset" type="button">重設</button>
+            <button class="btn btn-ghost" id="btn-timer-skip" type="button">跳過階段</button>
+          </div>
+        </div>
+
+        <!-- Timer Settings Card -->
+        <div class="card timer-settings">
+          <!-- HIIT Settings -->
+          <div id="hiit-settings-panel">
+            <h2>間歇快速預設</h2>
+            <div class="preset-chips">
+              <button class="chip-btn" type="button" data-hiit="20,10,8">Tabata 經典 (20s/10s × 8)</button>
+              <button class="chip-btn" type="button" data-hiit="40,20,6">居家燃脂 (40s/20s × 6)</button>
+              <button class="chip-btn" type="button" data-hiit="30,15,5">輕鬆有氧 (30s/15s × 5)</button>
+              <button class="chip-btn" type="button" data-hiit="45,15,4">核心耐力 (45s/15s × 4)</button>
+            </div>
+
+            <div class="stepper-list">
+              <div class="stepper-row">
+                <div>
+                  <strong>運動時間</strong>
+                  <span class="muted">每組全力運動秒數</span>
+                </div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-step="work,-5" aria-label="減少運動時間">−</button>
+                  <span class="step-val" id="val-work">20 秒</span>
+                  <button type="button" class="step-btn" data-step="work,5" aria-label="增加運動時間">＋</button>
+                </div>
+              </div>
+
+              <div class="stepper-row">
+                <div>
+                  <strong>休息時間</strong>
+                  <span class="muted">組與組之間緩衝秒數</span>
+                </div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-step="rest,-5" aria-label="減少休息時間">−</button>
+                  <span class="step-val" id="val-rest">10 秒</span>
+                  <button type="button" class="step-btn" data-step="rest,5" aria-label="增加休息時間">＋</button>
+                </div>
+              </div>
+
+              <div class="stepper-row">
+                <div>
+                  <strong>循環組數</strong>
+                  <span class="muted">共完成幾組循環</span>
+                </div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-step="rounds,-1" aria-label="減少組數">−</button>
+                  <span class="step-val" id="val-rounds">8 組</span>
+                  <button type="button" class="step-btn" data-step="rounds,1" aria-label="增加組數">＋</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-strip">
+              <span>預計總訓練時長</span>
+              <strong id="hiit-total-time">03:50</strong>
+            </div>
+          </div>
+
+          <!-- Rest Countdown Settings -->
+          <div id="rest-settings-panel" hidden>
+            <h2>組間休息快速選擇</h2>
+            <p class="muted">做完一組肌力訓練後，一鍵啟動倒數提醒下一組開始。</p>
+            <div class="rest-grid">
+              <button class="rest-quick-btn" type="button" data-rest-sec="30">30 秒<small>輕度燃脂</small></button>
+              <button class="rest-quick-btn" type="button" data-rest-sec="45">45 秒<small>核心訓練</small></button>
+              <button class="rest-quick-btn is-selected" type="button" data-rest-sec="60">60 秒<small>標準肌肥大</small></button>
+              <button class="rest-quick-btn" type="button" data-rest-sec="90">90 秒<small>中大重量</small></button>
+              <button class="rest-quick-btn" type="button" data-rest-sec="120">120 秒<small>大肌群深蹲</small></button>
+              <button class="rest-quick-btn" type="button" data-rest-sec="180">180 秒<small>最大肌力</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 4: CALCULATOR ==================== -->
+    <section id="panel-calculator" class="tab-panel" aria-labelledby="calc-heading">
+      <div class="page-header">
+        <div>
+          <h1 id="calc-heading">BMI、TDEE 熱量與飲水計算機</h1>
+          <p class="muted">依據 Mifflin-St Jeor 公式即時估算每日基礎代謝、建議營養素與飲水目標。</p>
+        </div>
+      </div>
+
+      <div class="calc-layout">
+        <!-- Input Form -->
+        <form id="calc-form" class="card stack-form">
+          <h2>輸入你的身體數值</h2>
+
+          <div class="field">
+            <label>生理性別</label>
+            <div class="segmented" role="group" aria-label="生理性別">
+              <button class="seg-btn is-active" type="button" data-gender="female">女性</button>
+              <button class="seg-btn" type="button" data-gender="male">男性</button>
+            </div>
+          </div>
+
+          <div class="field-row-3">
+            <div class="field">
+              <label for="calc-age">年齡（歲）</label>
+              <input id="calc-age" type="number" min="12" max="100" value="26" />
+            </div>
+            <div class="field">
+              <label for="calc-height">身高（cm）</label>
+              <input id="calc-height" type="number" min="100" max="230" step="0.5" value="162" />
+            </div>
+            <div class="field">
+              <label for="calc-weight">體重（kg）</label>
+              <input id="calc-weight" type="number" min="30" max="200" step="0.5" value="55" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="calc-activity">每週活動量</label>
+            <select id="calc-activity">
+              <option value="1.2">久坐少動（辦公室上班、幾乎無運動）</option>
+              <option value="1.375" selected>輕度活動（每週運動 1～3 天）</option>
+              <option value="1.55">中度活動（每週運動 3～5 天）</option>
+              <option value="1.725">高度活動（每週運動 6～7 天）</option>
+              <option value="1.9">極高度活動（體力工作或每日高強度訓練）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>目前健康目標</label>
+            <div class="goal-grid" role="group" aria-label="健康目標">
+              <button class="goal-card" type="button" data-goal="cut">
+                <strong>溫和減脂</strong>
+                <span>TDEE − 300</span>
+              </button>
+              <button class="goal-card is-active" type="button" data-goal="maintain">
+                <strong>維持體態</strong>
+                <span>等於 TDEE</span>
+              </button>
+              <button class="goal-card" type="button" data-goal="bulk">
+                <strong>健康增肌</strong>
+                <span>TDEE ＋ 250</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Results Dashboard -->
+        <div class="calc-results">
+          <!-- BMI Card -->
+          <div class="card">
+            <div class="bmi-head">
+              <div>
+                <span class="muted">身體質量指數 (BMI)</span>
+                <div class="bmi-val-row">
+                  <strong class="metric-big" id="res-bmi">21.0</strong>
+                  <span class="pill pill-green" id="res-bmi-status">健康體位</span>
+                </div>
+              </div>
+              <div class="bmi-ideal muted">
+                健康參考體重：<strong id="res-ideal-range">48.6 – 63.0 kg</strong>
+              </div>
+            </div>
+            <div class="bmi-scale" aria-hidden="true">
+              <div class="bmi-bar">
+                <span class="seg-under"></span>
+                <span class="seg-normal"></span>
+                <span class="seg-over"></span>
+                <span class="seg-obese"></span>
+                <i class="bmi-pointer" id="bmi-pointer" style="left: 42%"></i>
+              </div>
+              <div class="bmi-labels">
+                <span>過輕 &lt;18.5</span>
+                <span>標準 18.5–24</span>
+                <span>過重 24–27</span>
+                <span>肥胖 &gt;27</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BMR / TDEE / Target -->
+          <div class="kcal-grid">
+            <div class="card mini-stat">
+              <span class="muted">BMR 基礎代謝</span>
+              <strong id="res-bmr">1,280</strong>
+              <small class="muted">kcal / 日</small>
+            </div>
+            <div class="card mini-stat">
+              <span class="muted">TDEE 每日總消耗</span>
+              <strong id="res-tdee">1,760</strong>
+              <small class="muted">kcal / 日</small>
+            </div>
+            <div class="card mini-stat mini-stat-accent">
+              <span id="res-target-title">建議每日攝取</span>
+              <strong id="res-target">1,760</strong>
+              <small>kcal / 日</small>
+            </div>
+          </div>
+
+          <!-- Macros & Water -->
+          <div class="card">
+            <div class="macro-head">
+              <h3>每日三大營養素建議</h3>
+              <span class="muted small-note">均衡活力配比</span>
+            </div>
+            <div class="macro-bar" aria-hidden="true">
+              <span id="bar-protein" class="m-protein" style="width: 30%"></span>
+              <span id="bar-carbs" class="m-carbs" style="width: 45%"></span>
+              <span id="bar-fat" class="m-fat" style="width: 25%"></span>
+            </div>
+            <div class="macro-grid">
+              <div class="macro-item">
+                <span class="dot dot-green"></span>
+                <div>
+                  <span class="muted">蛋白質</span>
+                  <strong><span id="res-protein">132</span> g</strong>
+                </div>
+              </div>
+              <div class="macro-item">
+                <span class="dot dot-coral"></span>
+                <div>
+                  <span class="muted">碳水化合物</span>
+                  <strong><span id="res-carbs">198</span> g</strong>
+                </div>
+              </div>
+              <div class="macro-item">
+                <span class="dot dot-amber"></span>
+                <div>
+                  <span class="muted">健康脂肪</span>
+                  <strong><span id="res-fat">49</span> g</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="water-rec-box">
+              <div>
+                <span class="muted">每日建議飲水量</span>
+                <strong class="water-rec-val"><span id="res-water">2,100</span> ml</strong>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-apply-water" type="button">套用到今日飲水目標</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p><strong>Mei Fitness</strong> · 清新活力互動健身小工具 · 所有紀錄僅保存在你的本機瀏覽器中</p>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="行動版主選單">
+    <button class="mobile-nav-btn is-active" data-tab="dashboard" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      <span>總覽</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="workouts" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>課表</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="timer" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+      <span>計時器</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="calculator" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/></svg>
+      <span>熱量</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
