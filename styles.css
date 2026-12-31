@@ -94,14 +94,23 @@ h1, h2, h3, p {
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #f38eb4 0%, #79bef2 100%);
-  color: #fff;
+  background: #dfc7b0;
+  border: 1.5px solid #d4b89c;
+  overflow: hidden;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 16px rgba(232, 125, 167, 0.28);
+  box-shadow: 0 5px 14px rgba(139, 102, 74, 0.18);
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text {
