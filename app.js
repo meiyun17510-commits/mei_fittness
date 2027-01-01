@@ -2,8 +2,247 @@
   'use strict';
 
   const STORAGE_KEY = 'mfit_training_state_v1';
+  const PLANS_STORAGE_KEY = 'mfit_plans_progress_v1';
   const WEEKDAY_LABELS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
   const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'];
+
+  // ==================== WORKOUT PLAN DEFINITIONS ====================
+  const WORKOUT_PLANS = {
+    plan23: {
+      id: 'plan23',
+      buttonLabel: '一週2-3練',
+      badgeClass: 'tag-pink',
+      title: '3 天重訓計畫（解鎖徒手引體 + 翹臀）',
+      rules: [
+        '頻率：週練 2–3 次（A / B / C 循環輪替，練一休一）',
+        '原則：每日前 2 動作為力量精華，組間充分休息 90–120 秒',
+      ],
+      milestoneHeading: '關鍵進階里程碑（超負荷紀錄）',
+      sessions: [
+        {
+          id: 'p23-a',
+          code: 'A',
+          accent: 'accent-blue',
+          title: '離心引體 + 槓鈴臀推',
+          exercises: [
+            {
+              name: '彈力帶離心引體',
+              sets: '4 組 × 4 下',
+              core: true,
+              note: '踩中粗彈力帶跳至頂點，下巴過槓，強制默數 4 秒勻速下放到底，組間休滿 2 分鐘',
+            },
+            {
+              name: '槓鈴臀推',
+              sets: '4 組 × 8–10 下',
+              core: true,
+              note: '頂點骨盆後傾夾緊停頓 1–2 秒',
+            },
+            { name: '保加利亞分腿蹲', sets: '3 組 × 8–10 下' },
+            { name: '上胸啞鈴／機械臥推', sets: '3 組 × 8–10 下' },
+            { name: '髖外展', sets: '3 組 × 15–20 下' },
+            {
+              name: '機台肘撐抬膝',
+              sets: '3 組 × 12–15 下',
+              note: '不能只動大腿關節（那樣只練到髂腰肌），動作頂點必須將屁股骨盆微幅向上捲離靠墊，停頓 1 秒再慢速下放',
+            },
+          ],
+        },
+        {
+          id: 'p23-b',
+          code: 'B',
+          accent: 'accent-pink',
+          title: '背肌力量 + 臀拉長位',
+          exercises: [
+            {
+              name: '寬握滑輪下拉',
+              sets: '4 組 × 6–8 下',
+              core: true,
+              note: '回放 2–3 秒不撞片',
+            },
+            { name: 'RDL', sets: '3 組 × 8–10 下', core: true },
+            { name: '寬握划船', sets: '3 組 × 10–12 下' },
+            { name: '啞鈴肩推', sets: '3 組 × 8–10 下' },
+            { name: '啞鈴飛鳥', sets: '3 組 × 20 下' },
+            { name: '反向飛鳥', sets: '3 組 × 15 下' },
+            { name: '負重羅馬椅挺身', sets: '3 組 × 12–15 下' },
+            { name: '二頭彎舉 + 三頭下壓', sets: '各 2 組 × 12 下' },
+          ],
+        },
+        {
+          id: 'p23-c',
+          code: 'C',
+          accent: 'accent-blue',
+          title: '引體懸停 + 下肢強化',
+          exercises: [
+            { name: '單槓頂點等長懸停', sets: '3 組 × 5–8 秒', core: true },
+            { name: '高腳位腿推機／相撲硬舉', sets: '3 組 × 8–10 下', core: true },
+            {
+              name: '斜身引體',
+              sets: '3 組 × 8–10 下',
+              note: '槓鈴置於胸高，身體傾斜 45 度拉向胸口',
+            },
+            { name: '伏地挺身', sets: '3 組 × 10–12 下' },
+            { name: '滑輪臉拉', sets: '3 組 × 15 下' },
+            { name: '髖外展', sets: '3 組 × 20–25 下' },
+          ],
+        },
+      ],
+      milestones: [
+        {
+          id: 'pulldown',
+          name: '滑輪下拉',
+          note: '解鎖徒手門檻，4 組皆滿 8 下，下次進階 +2.5kg',
+          steps: ['33kg', '35.5kg', '38kg', '40.5kg', '43kg', '45.5kg'],
+        },
+        {
+          id: 'eccentric-pullup',
+          name: '離心引體',
+          note: '循序漸進控制慢降節奏',
+          steps: ['中粗帶穩 4 秒', '細帶 4 秒', '徒手挑戰慢降 4–5 秒'],
+        },
+        {
+          id: 'hip-thrust',
+          name: '槓鈴臀推',
+          note: '頂點停 1–2 秒',
+          steps: ['50kg', '60kg', '70kg', '80kg+'],
+        },
+        {
+          id: 'split-squat',
+          name: '單腿分腿蹲',
+          note: '臀部視覺上提關鍵',
+          steps: ['15 磅（單手扶架）', '20 磅', '25 磅'],
+        },
+      ],
+    },
+
+    plan4: {
+      id: 'plan4',
+      buttonLabel: '一週4練',
+      badgeClass: 'tag-blue',
+      title: '4 天重訓計畫（徒手引體 + 翹臀專項）',
+      rules: [
+        '頻率：週練 4 次（上肢 A / 下肢 A / 上肢 B / 下肢 B 專項分化）',
+        '原則：每日前 2 動作為力量精華，組間休息 90–120 秒',
+      ],
+      milestoneHeading: '關鍵進階數據追蹤',
+      sessions: [
+        {
+          id: 'p4-ua',
+          code: '上肢 A',
+          accent: 'accent-pink',
+          title: '引體離心與推拉基礎',
+          exercises: [
+            {
+              name: '彈力帶離心引體',
+              sets: '4 組 × 4 下',
+              core: true,
+              note: '踩中粗帶跳至頂點，胸口靠槓；強制默數 4 秒勻速下放到底，組間休滿 2 分鐘',
+            },
+            {
+              name: '史密斯斜身引體',
+              sets: '3 組 × 8–10 下',
+              core: true,
+              note: '槓鈴置於胸高，身體呈 45 度拉向胸口，肩胛夾緊',
+            },
+            {
+              name: '上胸啞鈴臥推',
+              sets: '3 組 × 8–10 下',
+              note: '椅背 30 度，核心肋骨下壓，下放維持 2 秒張力',
+            },
+            { name: '啞鈴肩推', sets: '3 組 × 8–10 下' },
+            { name: '飛鳥 + 滑輪臉拉', sets: '3 組 × 15 下' },
+            { name: '反向捲腹', sets: '3 組 × 12 下（或撐 30 秒）' },
+            { name: '俄羅斯轉體', sets: '3 組 × 12 下' },
+          ],
+        },
+        {
+          id: 'p4-la',
+          code: '下肢 A',
+          accent: 'accent-blue',
+          title: '臀推主攻與下肢穩定',
+          exercises: [
+            { name: '槓鈴臀推', sets: '4 組 × 8–10 下', core: true },
+            { name: '保加利亞分腿蹲', sets: '3 組 × 8–10 下／邊', core: true },
+            {
+              name: '高腳位腿推機',
+              sets: '3 組 × 10–12 下',
+              note: '雙腳踩踏板上緣略寬',
+            },
+            { name: '器械髖外展', sets: '3 組 × 15–20 下' },
+            { name: '肘撐抬膝', sets: '3 組 × 12 下' },
+          ],
+        },
+        {
+          id: 'p4-ub',
+          code: '上肢 B',
+          accent: 'accent-pink',
+          title: '垂直拉與等長懸停強化',
+          exercises: [
+            {
+              name: '寬握滑輪下拉',
+              sets: '4 組 × 6–8 下',
+              core: true,
+              note: '回放 2–3 秒不撞片',
+            },
+            {
+              name: '彈力帶輔助頂點懸停',
+              sets: '4 組 × 5–8 秒',
+              core: true,
+              note: '做法：將中粗彈力帶（扣除 15–20 公斤阻力）掛在單槓上，單腳踩入。踩箱起跳，下巴過槓、胸口貼近單槓。',
+            },
+            {
+              name: '胸支撐划船',
+              sets: '3 組 × 10–12 下',
+              note: '胸貼靠墊，手肘貼身側往後拉，強化中下背厚度',
+            },
+            { name: '伏地挺身', sets: '3 組 × 10–12 下' },
+            { name: '飛鳥 + 反向飛鳥', sets: '3 組 × 15 下' },
+            { name: '二頭彎舉 + 三頭下壓 超級組', sets: '2 組 × 12 下' },
+          ],
+        },
+        {
+          id: 'p4-lb',
+          code: '下肢 B',
+          accent: 'accent-blue',
+          title: '後側鏈伸展與核心收尾',
+          exercises: [
+            { name: 'RDL', sets: '4 組 × 8–10 下', core: true },
+            { name: '負重羅馬椅挺身', sets: '3 組 × 12–15 下', core: true },
+            { name: '啞鈴跨步反向弓箭步', sets: '3 組 × 10–12 下／邊' },
+            { name: '髖外展', sets: '3 組 × 20–25 下' },
+            { name: '反向捲腹', sets: '3 組 × 12 下' },
+            { name: '俄羅斯轉體', sets: '3 組 × 12 下' },
+          ],
+        },
+      ],
+      milestones: [
+        {
+          id: 'pulldown',
+          name: '滑輪下拉',
+          note: '解鎖徒手門檻',
+          steps: ['33kg', '35.5kg', '38kg', '40.5kg', '43kg', '45.5kg'],
+        },
+        {
+          id: 'eccentric-pullup',
+          name: '離心引體',
+          note: '循序漸進控制慢降節奏',
+          steps: ['中粗帶穩 4 秒', '細帶 4 秒', '徒手慢降 4–5 秒'],
+        },
+        {
+          id: 'hip-thrust',
+          name: '槓鈴臀推',
+          note: '頂點停 1–2 秒',
+          steps: ['50kg', '60kg', '70kg', '80kg+'],
+        },
+        {
+          id: 'split-squat',
+          name: '單腿分腿蹲',
+          note: '臀部視覺上提關鍵',
+          steps: ['15 磅（單手扶架）', '20 磅', '25 磅'],
+        },
+      ],
+    },
+  };
 
   // ==================== DATE & MONDAY 00:00 HELPERS ====================
   function pad2(n) {
@@ -118,10 +357,36 @@
     }
   }
 
+  function loadPlansProgress() {
+    try {
+      const raw = localStorage.getItem(PLANS_STORAGE_KEY);
+      if (!raw) return { checked: {}, milestones: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        checked: parsed && typeof parsed.checked === 'object' && parsed.checked ? parsed.checked : {},
+        milestones: parsed && typeof parsed.milestones === 'object' && parsed.milestones ? parsed.milestones : {},
+      };
+    } catch {
+      return { checked: {}, milestones: {} };
+    }
+  }
+
+  function savePlansProgress() {
+    try {
+      localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(plansProgress));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   let nowRef = new Date();
   let state = loadState(nowRef);
+  let plansProgress = loadPlansProgress();
   let viewYear = nowRef.getFullYear();
   let viewMonth = nowRef.getMonth(); // 0-11
+  let activeTab = 'home'; // 'home' | 'plans'
+  let activePlanId = null; // null (picker view) | 'plan23' | 'plan4'
+  let activeSessionFilter = 'all';
 
   // ==================== DOM REFERENCES ====================
   const topbarDateEl = document.getElementById('topbar-date-text');
@@ -143,6 +408,21 @@
   const resetCountdownEl = document.getElementById('reset-countdown-text');
   const toastEl = document.getElementById('toast');
 
+  const panelHomeEl = document.getElementById('panel-home');
+  const panelPlansEl = document.getElementById('panel-plans');
+  const navTabButtons = document.querySelectorAll('[data-tab]');
+  const plansPickerViewEl = document.getElementById('plans-picker-view');
+  const plansDetailViewEl = document.getElementById('plans-detail-view');
+  const planDetailBadgeEl = document.getElementById('plan-detail-badge');
+  const planDetailTitleEl = document.getElementById('plan-detail-title');
+  const planDetailRulesEl = document.getElementById('plan-detail-rules');
+  const planDayFilterEl = document.getElementById('plan-day-filter');
+  const planDaysListEl = document.getElementById('plan-days-list');
+  const milestonesHeadingEl = document.getElementById('milestones-heading');
+  const milestonesGridEl = document.getElementById('milestones-grid');
+  const btnPlanSyncCheckinEl = document.getElementById('btn-plan-sync-checkin');
+  const btnPlanSyncTextEl = document.getElementById('btn-plan-sync-text');
+
   let toastTimer = null;
   function showToast(message) {
     toastEl.textContent = message;
@@ -151,6 +431,26 @@
     toastTimer = setTimeout(() => {
       toastEl.classList.remove('is-visible');
     }, 2400);
+  }
+
+  // ==================== TAB NAVIGATION ====================
+  function switchTab(tabName) {
+    activeTab = tabName;
+    panelHomeEl.hidden = tabName !== 'home';
+    panelHomeEl.classList.toggle('is-active', tabName === 'home');
+    panelPlansEl.hidden = tabName !== 'plans';
+    panelPlansEl.classList.toggle('is-active', tabName === 'plans');
+
+    navTabButtons.forEach((btn) => {
+      const isActive = btn.dataset.tab === tabName;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+
+    if (tabName === 'plans') {
+      renderPlansTab();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // ==================== CORE WEEKLY CALCULATION ====================
@@ -208,7 +508,7 @@
     }
   }
 
-  // ==================== RENDERING ====================
+  // ==================== HOME RENDERING ====================
   function renderTopbar(now) {
     topbarDateEl.textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${getWeekdayNameZh(now)}`;
   }
@@ -329,6 +629,12 @@
     btnTodayIconEl.textContent = trainedToday ? '✓' : '＋';
     btnTodayLabelEl.textContent = trainedToday ? '今日已完成訓練（點擊取消）' : '今日訓練打卡';
 
+    // Sync plan detail check-in button
+    btnPlanSyncCheckinEl.classList.toggle('is-done', trainedToday);
+    btnPlanSyncTextEl.textContent = trainedToday
+      ? '今日已完成主頁訓練打卡 ✓'
+      : '今日已完成訓練・同步主頁打卡';
+
     // Render 7-day Monday-Sunday pills
     weekDaysGridEl.innerHTML = '';
     weekDates.forEach((d, idx) => {
@@ -373,11 +679,247 @@
     resetCountdownEl.textContent = `下次重設（${formatSlashMD(nextMonday)} 00:00）：${days} 天 ${pad2(hours)} 時 ${pad2(mins)} 分 ${pad2(secs)} 秒`;
   }
 
+  // ==================== WORKOUT PLANS TAB RENDERING ====================
+  function openPlan(planId) {
+    if (!WORKOUT_PLANS[planId]) return;
+    activePlanId = planId;
+    activeSessionFilter = 'all';
+    renderPlansTab();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderPlansTab() {
+    if (!activePlanId) {
+      plansPickerViewEl.hidden = false;
+      plansDetailViewEl.hidden = true;
+      return;
+    }
+
+    plansPickerViewEl.hidden = true;
+    plansDetailViewEl.hidden = false;
+
+    const plan = WORKOUT_PLANS[activePlanId];
+
+    // Update quick switch active state
+    document.querySelectorAll('.quick-switch-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.openPlan === activePlanId);
+    });
+
+    planDetailBadgeEl.textContent = plan.buttonLabel;
+    planDetailBadgeEl.className = `plan-freq-tag ${plan.badgeClass}`;
+    planDetailTitleEl.textContent = plan.title;
+
+    planDetailRulesEl.innerHTML = '';
+    plan.rules.forEach((ruleText) => {
+      const p = document.createElement('p');
+      p.textContent = ruleText;
+      planDetailRulesEl.appendChild(p);
+    });
+
+    // Session filter tabs
+    planDayFilterEl.innerHTML = '';
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `day-filter-btn${activeSessionFilter === 'all' ? ' is-active' : ''}`;
+    allBtn.textContent = '全部課表';
+    allBtn.setAttribute('role', 'tab');
+    allBtn.setAttribute('aria-selected', String(activeSessionFilter === 'all'));
+    allBtn.addEventListener('click', () => {
+      activeSessionFilter = 'all';
+      renderPlansTab();
+    });
+    planDayFilterEl.appendChild(allBtn);
+
+    plan.sessions.forEach((session) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `day-filter-btn${activeSessionFilter === session.id ? ' is-active' : ''}`;
+      btn.textContent = `【${session.code}】${session.title}`;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(activeSessionFilter === session.id));
+      btn.addEventListener('click', () => {
+        activeSessionFilter = session.id;
+        renderPlansTab();
+      });
+      planDayFilterEl.appendChild(btn);
+    });
+
+    // Render sessions
+    const visibleSessions =
+      activeSessionFilter === 'all'
+        ? plan.sessions
+        : plan.sessions.filter((s) => s.id === activeSessionFilter);
+
+    planDaysListEl.innerHTML = '';
+    visibleSessions.forEach((session) => {
+      const card = document.createElement('article');
+      card.className = 'surface session-card';
+
+      const doneCount = session.exercises.filter((_, i) => {
+        return Boolean(plansProgress.checked[`${session.id}-${i}`]);
+      }).length;
+
+      const head = document.createElement('div');
+      head.className = 'session-head';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'session-title-wrap';
+      titleWrap.innerHTML = `
+        <span class="session-code ${session.accent}">【${session.code}】</span>
+        <h3 class="session-title">${session.title}</h3>
+      `;
+
+      const actions = document.createElement('div');
+      actions.className = 'session-actions';
+
+      const progressPill = document.createElement('span');
+      progressPill.className = 'session-progress-pill';
+      progressPill.textContent = `${doneCount} / ${session.exercises.length} 完成`;
+
+      const resetSessionBtn = document.createElement('button');
+      resetSessionBtn.type = 'button';
+      resetSessionBtn.className = 'reset-link-btn';
+      resetSessionBtn.textContent = '重設勾選';
+      resetSessionBtn.addEventListener('click', () => {
+        session.exercises.forEach((_, idx) => {
+          delete plansProgress.checked[`${session.id}-${idx}`];
+        });
+        savePlansProgress();
+        renderPlansTab();
+        showToast(`已重設【${session.code}】的完成勾選`);
+      });
+
+      actions.append(progressPill, resetSessionBtn);
+      head.append(titleWrap, actions);
+
+      const ul = document.createElement('ul');
+      ul.className = 'exercise-list';
+
+      session.exercises.forEach((ex, idx) => {
+        const key = `${session.id}-${idx}`;
+        const isDone = Boolean(plansProgress.checked[key]);
+
+        const li = document.createElement('li');
+        li.className = `exercise-row${isDone ? ' is-done' : ''}`;
+
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'ex-check-btn';
+        checkBtn.setAttribute('aria-pressed', String(isDone));
+        checkBtn.setAttribute('aria-label', `${ex.name}，${isDone ? '已完成' : '未完成'}`);
+        checkBtn.innerHTML = isDone
+          ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '';
+        checkBtn.addEventListener('click', () => {
+          if (plansProgress.checked[key]) {
+            delete plansProgress.checked[key];
+          } else {
+            plansProgress.checked[key] = true;
+          }
+          savePlansProgress();
+          renderPlansTab();
+        });
+
+        const body = document.createElement('div');
+        body.className = 'ex-body';
+
+        const top = document.createElement('div');
+        top.className = 'ex-top';
+
+        const nameGroup = document.createElement('div');
+        nameGroup.className = 'ex-name-group';
+        nameGroup.innerHTML = `
+          <span class="ex-num">${idx + 1}.</span>
+          <span class="exercise-name">${ex.name}</span>
+          ${ex.core ? '<span class="ex-core-tag">力量精華</span>' : ''}
+        `;
+
+        const setsBadge = document.createElement('span');
+        setsBadge.className = 'ex-prescription';
+        setsBadge.textContent = ex.sets;
+
+        top.append(nameGroup, setsBadge);
+        body.appendChild(top);
+
+        if (ex.note) {
+          const noteEl = document.createElement('p');
+          noteEl.className = 'ex-note';
+          noteEl.textContent = ex.note;
+          body.appendChild(noteEl);
+        }
+
+        li.append(checkBtn, body);
+        ul.appendChild(li);
+      });
+
+      card.append(head, ul);
+      planDaysListEl.appendChild(card);
+    });
+
+    // Render progressive overload milestones
+    milestonesHeadingEl.textContent = plan.milestoneHeading;
+    milestonesGridEl.innerHTML = '';
+
+    plan.milestones.forEach((m) => {
+      const box = document.createElement('div');
+      box.className = 'milestone-item';
+
+      const reachedIdx = typeof plansProgress.milestones[m.id] === 'number'
+        ? plansProgress.milestones[m.id]
+        : -1;
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'milestone-title-row';
+      titleRow.innerHTML = `
+        <span class="milestone-name">${m.name}</span>
+        <span class="milestone-note">${m.note}</span>
+      `;
+
+      const stepsRow = document.createElement('div');
+      stepsRow.className = 'milestone-steps';
+
+      m.steps.forEach((stepLabel, sIdx) => {
+        if (sIdx > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'milestone-arrow';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = '→';
+          stepsRow.appendChild(arrow);
+        }
+
+        const stepBtn = document.createElement('button');
+        stepBtn.type = 'button';
+        const isReached = sIdx <= reachedIdx;
+        stepBtn.className = `milestone-step-btn${isReached ? ' is-reached' : ''}`;
+        stepBtn.textContent = stepLabel;
+        stepBtn.setAttribute('aria-pressed', String(isReached));
+        stepBtn.addEventListener('click', () => {
+          plansProgress.milestones[m.id] = reachedIdx === sIdx ? sIdx - 1 : sIdx;
+          savePlansProgress();
+          renderPlansTab();
+          const newIdx = plansProgress.milestones[m.id];
+          showToast(
+            newIdx >= 0
+              ? `已更新「${m.name}」目前進階：${m.steps[newIdx]}`
+              : `已清除「${m.name}」進階標記`
+          );
+        });
+        stepsRow.appendChild(stepBtn);
+      });
+
+      box.append(titleRow, stepsRow);
+      milestonesGridEl.appendChild(box);
+    });
+  }
+
   function renderAll(now) {
     renderTopbar(now);
     renderCalendar(now);
     renderWeeklyTracker(now);
     renderResetCountdown(now);
+    if (activeTab === 'plans') {
+      renderPlansTab();
+    }
   }
 
   // ==================== AUTOMATIC MONDAY 00:00 RESET WATCHER ====================
@@ -422,6 +964,44 @@
   }
 
   // ==================== EVENT LISTENERS ====================
+  navTabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'plans' && activeTab === 'plans') {
+        // Clicking 課表 tab again returns to the 2-button plan selector
+        activePlanId = null;
+        renderPlansTab();
+        return;
+      }
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  document.getElementById('brand-home-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    switchTab('home');
+  });
+
+  document.querySelectorAll('[data-open-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => openPlan(btn.dataset.openPlan));
+  });
+
+  document.getElementById('btn-back-to-plans').addEventListener('click', () => {
+    activePlanId = null;
+    renderPlansTab();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  btnPlanSyncCheckinEl.addEventListener('click', () => {
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    ensureCurrentWeekUpToDate(now);
+    if (state.weeklyTrained.includes(todayKey)) {
+      showToast('今天已經在主頁完成訓練打卡囉！');
+      return;
+    }
+    toggleTrainingDate(todayKey, `今天 ${formatSlashMD(now)}`);
+  });
+
   document.getElementById('btn-prev-month').addEventListener('click', () => {
     viewMonth -= 1;
     if (viewMonth < 0) {
