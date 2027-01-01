@@ -1951,9 +1951,10 @@ input {
   padding: 13px 18px;
 }
 
-/* ==================== BOTTOM WORKOUT DURATION TIMER ==================== */
+/* ==================== WORKOUT DURATION TIMER (ABOVE PLANS) ==================== */
 .workout-timer-section {
-  margin-top: 28px;
+  margin-top: 0;
+  margin-bottom: 20px;
   padding: 20px 26px;
   display: flex;
   flex-wrap: wrap;
@@ -2086,6 +2087,259 @@ input {
   color: var(--pink-600);
 }
 
+/* ==================== MFIT INTRO SPLASH OVERLAY ==================== */
+body.is-intro-active {
+  overflow: hidden;
+}
+
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(540px 380px at 20% 24%, rgba(252, 212, 228, 0.88), transparent 70%),
+    radial-gradient(560px 400px at 82% 28%, rgba(206, 232, 253, 0.9), transparent 70%),
+    radial-gradient(520px 360px at 50% 85%, rgba(254, 236, 244, 0.72), transparent 72%),
+    #fcf8fb;
+  opacity: 1;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.intro-splash[hidden] {
+  display: none;
+}
+
+.intro-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.intro-splash-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 36px 48px;
+}
+
+.intro-splash-glow {
+  position: absolute;
+  width: clamp(220px, 46vw, 420px);
+  height: clamp(140px, 26vw, 230px);
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(248, 196, 216, 0.52) 0%,
+    rgba(184, 220, 250, 0.46) 52%,
+    transparent 76%
+  );
+  filter: blur(18px);
+  opacity: 0;
+  transform: scale(0.6);
+  animation: introGlowBloom 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+}
+
+.intro-splash-wordmark {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-size: clamp(4.4rem, 14vw, 7.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  user-select: none;
+  animation: introMergedPop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) 0.72s both;
+}
+
+.intro-part {
+  display: inline-block;
+  will-change: transform, opacity;
+  -webkit-text-stroke: 8px #ffffff;
+  paint-order: stroke fill;
+}
+
+.intro-part-m {
+  color: #ee7ba4;
+  filter:
+    drop-shadow(0 6px 0 rgba(229, 121, 160, 0.32))
+    drop-shadow(0 16px 26px rgba(229, 121, 160, 0.36));
+  animation: introBounceLeft 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-part-fit {
+  color: #63aee9;
+  filter:
+    drop-shadow(0 6px 0 rgba(99, 174, 233, 0.3))
+    drop-shadow(0 16px 26px rgba(99, 174, 233, 0.36));
+  animation: introBounceRight 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-splash-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.intro-spark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0);
+}
+
+.intro-spark.s1 {
+  top: 12%;
+  left: 16%;
+  background: var(--pink-300);
+  box-shadow: 0 0 12px rgba(242, 159, 187, 0.8);
+  animation: introSparkPop 0.65s ease-out 0.7s forwards;
+}
+
+.intro-spark.s2 {
+  top: 10%;
+  right: 14%;
+  width: 16px;
+  height: 16px;
+  background: var(--blue-300);
+  box-shadow: 0 0 12px rgba(139, 197, 245, 0.85);
+  animation: introSparkPop 0.65s ease-out 0.74s forwards;
+}
+
+.intro-spark.s3 {
+  bottom: 14%;
+  left: 22%;
+  width: 11px;
+  height: 11px;
+  background: var(--blue-400);
+  animation: introSparkPop 0.65s ease-out 0.78s forwards;
+}
+
+.intro-spark.s4 {
+  bottom: 12%;
+  right: 20%;
+  width: 12px;
+  height: 12px;
+  background: var(--pink-400);
+  animation: introSparkPop 0.65s ease-out 0.82s forwards;
+}
+
+@keyframes introBounceLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-48vw, -24px, 0) scale(0.76, 1.16) rotate(-14deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(-24vw, 14px, 0) scale(1.12, 0.86) rotate(-6deg);
+  }
+  48% {
+    transform: translate3d(-11vw, -30px, 0) scale(0.92, 1.12) rotate(6deg);
+  }
+  68% {
+    transform: translate3d(5px, 6px, 0) scale(1.12, 0.88) rotate(3deg);
+  }
+  84% {
+    transform: translate3d(-3px, -10px, 0) scale(0.96, 1.05) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes introBounceRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(48vw, -24px, 0) scale(0.76, 1.16) rotate(14deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(24vw, 14px, 0) scale(1.12, 0.86) rotate(6deg);
+  }
+  48% {
+    transform: translate3d(11vw, -30px, 0) scale(0.92, 1.12) rotate(-6deg);
+  }
+  68% {
+    transform: translate3d(-5px, 6px, 0) scale(1.12, 0.88) rotate(-3deg);
+  }
+  84% {
+    transform: translate3d(3px, -10px, 0) scale(0.96, 1.05) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes introMergedPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes introGlowBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introSparkPop {
+  0% {
+    opacity: 0;
+    transform: scale(0) translateY(8px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2) translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-part-m,
+  .intro-part-fit,
+  .intro-splash-wordmark,
+  .intro-splash-glow,
+  .intro-spark {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .intro-spark {
+    opacity: 0;
+  }
+}
+
 /* ==================== FOOTER & TOAST ==================== */
 .footer {
   text-align: center;
@@ -2178,9 +2432,14 @@ input {
   .plan-hero-card,
   .session-card,
   .milestones-card,
-  .records-table-card {
+  .records-table-card,
+  .workout-timer-section {
     padding: 18px 16px;
     border-radius: 22px;
+  }
+
+  .intro-part {
+    -webkit-text-stroke: 6px #ffffff;
   }
 
   .day-cell-btn {
