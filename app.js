@@ -384,33 +384,48 @@
     }
   }
 
-  function defaultPlansProgress() {
+  function defaultPlansProgress(now = new Date()) {
     return {
-      checked: {}, // { "${sessionId}-${exIdx}": true }
+      lastActiveDate: formatDateKey(now),
+      checked: {},
       milestones: {}, // { [milestoneId]: reachedIdx }
-      currentWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": "50" }
-      lastWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": 50 }
+      currentWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": "50" } — auto-cleared daily
+      lastWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": 50 } — preserved as previous reference
       exerciseLogs: {}, // { [exerciseName]: { weights: [50, 55], lastDate: "2027-01-01" } }
       committedSnapshots: {}, // { "${sessionId}-${exIdx}-${setIdx}": 50 }
     };
   }
 
-  function loadPlansProgress() {
+  function loadPlansProgress(now = new Date()) {
+    const todayStr = formatDateKey(now);
     try {
       const raw = localStorage.getItem(PLANS_STORAGE_KEY) || localStorage.getItem(LEGACY_PLANS_KEY);
-      if (!raw) return defaultPlansProgress();
+      if (!raw) return defaultPlansProgress(now);
       const parsed = JSON.parse(raw);
-      const base = defaultPlansProgress();
-      return {
-        checked: parsed && typeof parsed.checked === 'object' && parsed.checked ? parsed.checked : base.checked,
+      const base = defaultPlansProgress(now);
+      const isNewDay = !parsed || parsed.lastActiveDate !== todayStr;
+
+      const loaded = {
+        lastActiveDate: todayStr,
+        checked: {},
         milestones: parsed && typeof parsed.milestones === 'object' && parsed.milestones ? parsed.milestones : base.milestones,
-        currentWeights: parsed && typeof parsed.currentWeights === 'object' && parsed.currentWeights ? parsed.currentWeights : base.currentWeights,
+        // Automatically clear daily workout inputs on every new calendar day
+        currentWeights: !isNewDay && parsed && typeof parsed.currentWeights === 'object' && parsed.currentWeights ? parsed.currentWeights : {},
         lastWeights: parsed && typeof parsed.lastWeights === 'object' && parsed.lastWeights ? parsed.lastWeights : base.lastWeights,
         exerciseLogs: parsed && typeof parsed.exerciseLogs === 'object' && parsed.exerciseLogs ? parsed.exerciseLogs : base.exerciseLogs,
-        committedSnapshots: parsed && typeof parsed.committedSnapshots === 'object' && parsed.committedSnapshots ? parsed.committedSnapshots : base.committedSnapshots,
+        committedSnapshots: !isNewDay && parsed && typeof parsed.committedSnapshots === 'object' && parsed.committedSnapshots ? parsed.committedSnapshots : {},
       };
+
+      if (isNewDay) {
+        try {
+          localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(loaded));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return loaded;
     } catch {
-      return defaultPlansProgress();
+      return defaultPlansProgress(now);
     }
   }
 
@@ -424,13 +439,12 @@
 
   let nowRef = new Date();
   let state = loadState(nowRef);
-  let plansProgress = loadPlansProgress();
+  let plansProgress = loadPlansProgress(nowRef);
   let viewYear = nowRef.getFullYear();
   let viewMonth = nowRef.getMonth(); // 0-11
   let activeTab = 'home'; // 'home' | 'plans' | 'records'
   let activePlanId = null; // null (picker view) | 'plan23' | 'plan4'
   let activeSessionId = null;
-  let lastCompletedSession = null;
   let converterKgValue = '';
   let converterLbValue = '';
 
@@ -471,12 +485,13 @@
   const recordsContentEl = document.getElementById('records-content');
   const recordsTotalExercisesEl = document.getElementById('records-total-exercises');
   const recordsOverallMaxEl = document.getElementById('records-overall-max');
+  const btnDeleteAllRecordsEl = document.getElementById('btn-delete-all-records');
 
   const completionModalEl = document.getElementById('completion-modal');
   const completionModalDescEl = document.getElementById('completion-modal-desc');
+  const fireworksCanvasEl = document.getElementById('fireworks-canvas');
   const btnCloseModalEl = document.getElementById('btn-close-modal');
   const btnModalConfirmEl = document.getElementById('btn-modal-confirm');
-  const btnModalNextRoundEl = document.getElementById('btn-modal-next-round');
 
   let toastTimer = null;
   function showToast(message) {
@@ -642,15 +657,194 @@
     openCompletionModal(session);
   }
 
+  // ==================== FULL-PAGE FIREWORKS EFFECT ====================
+  const FIREWORK_COLORS = [
+    '#ff8ab5',
+    '#f29fbb',
+    '#8bc5f5',
+    '#63aee9',
+    '#ffd166',
+    '#ffe599',
+    '#c7b4ff',
+    '#ffffff',
+  ];
+
+  let fireworksRafId = null;
+  let fireworksIntervalId = null;
+  let fireworkParticles = [];
+  let fireworkRockets = [];
+
+  function resizeFireworksCanvas() {
+    if (!fireworksCanvasEl) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fireworksCanvasEl.width = Math.floor(window.innerWidth * dpr);
+    fireworksCanvasEl.height = Math.floor(window.innerHeight * dpr);
+    const ctx = fireworksCanvasEl.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function spawnFireworkBurst(x, y) {
+    const baseColor = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+    const accentColor = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+    const count = 46 + Math.floor(Math.random() * 20);
+
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+      const speed = 1.9 + Math.random() * 4.6;
+      fireworkParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 1.8 + Math.random() * 2.4,
+        alpha: 1,
+        decay: 0.011 + Math.random() * 0.012,
+        color: i % 3 === 0 ? accentColor : baseColor,
+        twinkle: Math.random() > 0.55,
+      });
+    }
+  }
+
+  function launchFireworkRocket() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const startX = w * (0.12 + Math.random() * 0.76);
+    const targetY = h * (0.12 + Math.random() * 0.44);
+    fireworkRockets.push({
+      x: startX,
+      y: h + 10,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -(9.5 + Math.random() * 3.5),
+      targetY,
+      color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
+    });
+  }
+
+  function stepFireworks() {
+    if (!fireworksCanvasEl || completionModalEl.hidden) {
+      stopFireworks();
+      return;
+    }
+    const ctx = fireworksCanvasEl.getContext('2d');
+    if (!ctx) return;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // Gentle clear with soft trail fade
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Update ascending rockets
+    for (let i = fireworkRockets.length - 1; i >= 0; i -= 1) {
+      const r = fireworkRockets[i];
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.09;
+
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      if (r.y <= r.targetY || r.vy >= -1.2) {
+        spawnFireworkBurst(r.x, r.y);
+        fireworkRockets.splice(i, 1);
+      }
+    }
+
+    // Update burst particles
+    for (let i = fireworkParticles.length - 1; i >= 0; i -= 1) {
+      const p = fireworkParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.975;
+      p.vy = p.vy * 0.975 + 0.065; // soft gravity
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        fireworkParticles.splice(i, 1);
+        continue;
+      }
+
+      const flicker = p.twinkle ? 0.65 + Math.random() * 0.35 : 1;
+      ctx.globalAlpha = Math.max(0, p.alpha * flicker);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    fireworksRafId = requestAnimationFrame(stepFireworks);
+  }
+
+  function startFireworks() {
+    if (!fireworksCanvasEl) return;
+    stopFireworks();
+    resizeFireworksCanvas();
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // Immediate opening celebratory bursts across the viewport
+    spawnFireworkBurst(w * 0.24, h * 0.26);
+    setTimeout(() => {
+      if (!completionModalEl.hidden) spawnFireworkBurst(w * 0.76, h * 0.24);
+    }, 180);
+    setTimeout(() => {
+      if (!completionModalEl.hidden) spawnFireworkBurst(w * 0.5, h * 0.18);
+    }, 360);
+
+    fireworksIntervalId = setInterval(() => {
+      if (completionModalEl.hidden) {
+        stopFireworks();
+        return;
+      }
+      launchFireworkRocket();
+      if (Math.random() > 0.45) {
+        setTimeout(() => {
+          if (!completionModalEl.hidden) launchFireworkRocket();
+        }, 220);
+      }
+    }, 620);
+
+    fireworksRafId = requestAnimationFrame(stepFireworks);
+  }
+
+  function stopFireworks() {
+    if (fireworksRafId) {
+      cancelAnimationFrame(fireworksRafId);
+      fireworksRafId = null;
+    }
+    if (fireworksIntervalId) {
+      clearInterval(fireworksIntervalId);
+      fireworksIntervalId = null;
+    }
+    fireworkParticles = [];
+    fireworkRockets = [];
+    if (fireworksCanvasEl) {
+      const ctx = fireworksCanvasEl.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, fireworksCanvasEl.width, fireworksCanvasEl.height);
+      }
+    }
+  }
+
   function openCompletionModal(session) {
-    lastCompletedSession = session;
     completionModalDescEl.textContent = `已完成【${session.code}】${session.title}，已同步今日主頁打卡並將訓練重量記錄至「紀錄」分頁！`;
     completionModalEl.hidden = false;
+    startFireworks();
     btnModalConfirmEl.focus();
   }
 
   function closeCompletionModal() {
     completionModalEl.hidden = true;
+    stopFireworks();
   }
 
   /**
@@ -798,8 +992,8 @@
     weeklyCountValueEl.textContent = String(count);
     weeklySentenceHintEl.textContent =
       count === 0
-        ? '週一至週日累積計算，點擊日曆或右側工具打卡即可即時更新'
-        : `本週（${formatSlashMD(weekStart)}–${formatSlashMD(weekEnd)}）已累積完成 ${count} 天訓練，繼續加油！`;
+        ? '點擊上方日曆或完成課表打卡，每週一凌晨 12:00 自動歸零重算'
+        : `本週（${formatSlashMD(weekStart)}–${formatSlashMD(weekEnd)}）已累積完成 ${count} 天訓練，每週一凌晨 12:00 自動歸零重算`;
 
     // Update tracker header & progress
     weekRangeLabelEl.textContent = `${formatFullSlashDate(weekStart)}（一）～ ${formatFullSlashDate(weekEnd)}（日）`;
@@ -1200,21 +1394,6 @@
     head.className = 'records-table-head';
     head.innerHTML = '<h3>已執行課表項目（最輕／最重重量）</h3>';
 
-    const clearAllBtn = document.createElement('button');
-    clearAllBtn.type = 'button';
-    clearAllBtn.className = 'reset-link-btn';
-    clearAllBtn.textContent = '清除全部重量紀錄';
-    clearAllBtn.addEventListener('click', () => {
-      plansProgress.exerciseLogs = {};
-      plansProgress.currentWeights = {};
-      plansProgress.lastWeights = {};
-      plansProgress.committedSnapshots = {};
-      savePlansProgress();
-      renderRecordsTab();
-      showToast('已清除所有重量紀錄');
-    });
-    head.appendChild(clearAllBtn);
-
     const list = document.createElement('div');
     list.className = 'records-list';
 
@@ -1259,7 +1438,7 @@
     }
   }
 
-  // ==================== AUTOMATIC MONDAY 00:00 RESET WATCHER ====================
+  // ==================== AUTOMATIC MONDAY 00:00 & DAILY 00:00 RESET WATCHER ====================
   let lastSeenDateKey = formatDateKey(nowRef);
 
   function ensureCurrentWeekUpToDate(now) {
@@ -1273,6 +1452,15 @@
       saveState(state);
       changed = true;
       showToast('新的一週開始了！每週訓練天數已歸零重新計算');
+    }
+
+    // Daily automatic clearing of the「課表」tab's current-day entries
+    if (plansProgress.lastActiveDate !== currentDateKey) {
+      plansProgress.lastActiveDate = currentDateKey;
+      plansProgress.currentWeights = {};
+      plansProgress.committedSnapshots = {};
+      savePlansProgress();
+      changed = true;
     }
 
     if (currentDateKey !== lastSeenDateKey) {
@@ -1327,13 +1515,30 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  btnDeleteAllRecordsEl.addEventListener('click', () => {
+    const hasAny =
+      Object.keys(plansProgress.exerciseLogs || {}).length > 0 ||
+      Object.keys(plansProgress.lastWeights || {}).length > 0 ||
+      Object.keys(plansProgress.currentWeights || {}).length > 0;
+    plansProgress.exerciseLogs = {};
+    plansProgress.lastWeights = {};
+    plansProgress.currentWeights = {};
+    plansProgress.committedSnapshots = {};
+    savePlansProgress();
+    renderRecordsTab();
+    if (activeTab === 'plans') {
+      renderPlansTab();
+    }
+    showToast(hasAny ? '已刪除全部訓練紀錄' : '目前沒有可刪除的紀錄');
+  });
+
   btnCloseModalEl.addEventListener('click', closeCompletionModal);
   btnModalConfirmEl.addEventListener('click', closeCompletionModal);
-  btnModalNextRoundEl.addEventListener('click', () => {
-    if (lastCompletedSession) {
-      resetSessionRound(lastCompletedSession);
+
+  window.addEventListener('resize', () => {
+    if (!completionModalEl.hidden) {
+      resizeFireworksCanvas();
     }
-    closeCompletionModal();
   });
 
   completionModalEl.addEventListener('click', (e) => {

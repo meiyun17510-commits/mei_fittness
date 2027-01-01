@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <header class="topbar">
@@ -40,12 +40,12 @@
   <main id="top" class="main container">
     <!-- ==================== TAB 1: HOME ==================== -->
     <div id="panel-home" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-home">
-      <section class="intro-head" aria-labelledby="page-title">
+      <section class="intro-head intro-head-centered" aria-labelledby="page-title">
         <h1 id="page-title">用溫柔的節奏，記錄每一場訓練</h1>
         <p class="intro-subtitle">檢視當月訓練日曆，並自動統計每週一至週日的累積訓練天數。</p>
       </section>
 
-      <div class="workspace-grid">
+      <div class="workspace-grid workspace-single">
         <!-- Primary Column: Current Year & Month Calendar Table + Required Sentence Below -->
         <div class="calendar-column">
           <section class="surface calendar-card" aria-labelledby="calendar-month-title">
@@ -105,12 +105,12 @@
               <span class="blank-slot" id="weekly-count-value" aria-label="本週訓練天數">0</span>
               天
             </p>
-            <p class="sentence-hint" id="weekly-sentence-hint">點擊上方日曆或右側計算工具打卡，結果會即時更新於空格中</p>
+            <p class="sentence-hint" id="weekly-sentence-hint">點擊上方日曆或完成課表打卡，每週一凌晨 12:00 自動歸零重算</p>
           </section>
         </div>
 
-        <!-- Secondary Column: Weekly Training Day Counter Tool (Mon-Sun, resets Mon 00:00) -->
-        <aside class="surface tracker-card" id="weekly-tracker-section" aria-labelledby="tracker-heading">
+        <!-- Hidden Weekly Training Day Counter Tool (logic remains active in background) -->
+        <aside class="surface tracker-card" id="weekly-tracker-section" aria-labelledby="tracker-heading" hidden>
           <div class="tracker-head">
             <div>
               <h2 id="tracker-heading">一週訓練天數計算工具</h2>
@@ -249,6 +249,13 @@
       </section>
 
       <div id="records-content"></div>
+
+      <div class="records-footer-bar">
+        <button type="button" class="delete-all-records-btn" id="btn-delete-all-records">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          全部刪除
+        </button>
+      </div>
     </div>
   </main>
 
@@ -259,8 +266,9 @@
     </p>
   </footer>
 
-  <!-- Center Completion Celebration Modal -->
+  <!-- Center Completion Celebration Modal + Full-Page Fireworks Canvas -->
   <div class="modal-backdrop" id="completion-modal" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" hidden>
+    <canvas id="fireworks-canvas" class="fireworks-canvas" aria-hidden="true"></canvas>
     <div class="modal-card">
       <button type="button" class="modal-close-btn" id="btn-close-modal" aria-label="關閉通知">×</button>
       <div class="modal-icon-badge" aria-hidden="true">
@@ -270,13 +278,12 @@
       <p class="modal-desc" id="completion-modal-desc">已同步今日主頁打卡，並將本次訓練重量記錄至「上次紀錄」與「紀錄」分頁。</p>
       <div class="modal-actions">
         <button type="button" class="primary-checkin-btn modal-primary-btn" id="btn-modal-confirm">太棒了！收下鼓勵</button>
-        <button type="button" class="modal-secondary-btn" id="btn-modal-next-round">清空本輪重量・準備下次訓練</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
