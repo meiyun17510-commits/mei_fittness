@@ -10,13 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <!-- Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner container">
-      <a href="#dashboard" class="brand" data-nav="dashboard" aria-label="Mei Fitness 首頁">
+      <a href="#workouts" class="brand" data-nav="workouts" aria-label="Mei Fitness 首頁">
         <span class="brand-mark">
           <img src="logo.png?v=2" alt="Mei Fitness Logo" class="brand-logo-img" width="34" height="34" />
         </span>
@@ -27,8 +27,7 @@
       </a>
 
       <nav class="desktop-nav" aria-label="主要功能選單">
-        <button class="nav-btn is-active" data-tab="dashboard" type="button">今日總覽</button>
-        <button class="nav-btn" data-tab="workouts" type="button">課表紀錄</button>
+        <button class="nav-btn is-active" data-tab="workouts" type="button">課表紀錄</button>
         <button class="nav-btn" data-tab="timer" type="button">間歇計時器</button>
         <button class="nav-btn" data-tab="calculator" type="button">熱量與飲水</button>
       </nav>
@@ -41,177 +40,8 @@
   </header>
 
   <main class="main container">
-    <!-- ==================== PANEL 1: DASHBOARD ==================== -->
-    <section id="panel-dashboard" class="tab-panel is-active" aria-labelledby="dashboard-heading">
-      <div class="hero-card">
-        <div class="hero-content">
-          <div class="hero-eyebrow">
-            <span class="pill pill-green" id="today-date-label">載入日期中...</span>
-            <span class="pill pill-coral" id="today-weekday-pill">今日訓練</span>
-          </div>
-          <h1 id="dashboard-heading" class="hero-title">早安！準備好動起來了嗎？</h1>
-          <p class="hero-quote" id="daily-quote">每天不需要做到完美，只要比昨天多動 10 分鐘，就是最棒的進步。</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-jump="timer">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
-              開始間歇計時
-            </button>
-            <button class="btn btn-secondary" type="button" data-jump="workouts">
-              查看今日課表
-            </button>
-            <button class="btn btn-ghost" id="btn-next-quote" type="button" title="換一句鼓勵的話">
-              換一句靈感
-            </button>
-          </div>
-        </div>
-        <div class="hero-visual" aria-hidden="true">
-          <div class="hero-ring-card">
-            <svg class="progress-ring" viewBox="0 0 140 140" width="140" height="140">
-              <circle class="ring-track" cx="70" cy="70" r="56" />
-              <circle class="ring-fill" id="dash-ring-fill" cx="70" cy="70" r="56" />
-            </svg>
-            <div class="hero-ring-center">
-              <strong id="dash-ring-percent">0%</strong>
-              <span>今日課表</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3 Bento Metric Cards -->
-      <div class="bento-grid">
-        <!-- Workout Summary -->
-        <article class="card metric-card">
-          <div class="card-head">
-            <div class="icon-badge icon-green">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9v6"/><path d="M20 9v6"/><path d="M12 6.5v11"/></svg>
-            </div>
-            <div>
-              <h2>今日訓練進度</h2>
-              <p class="muted" id="dash-workout-sub">尚未安排動作</p>
-            </div>
-          </div>
-          <div class="metric-value-row">
-            <span class="metric-big" id="dash-workout-count">0 / 0</span>
-            <span class="metric-unit">項完成</span>
-          </div>
-          <div class="linear-bar">
-            <div class="linear-bar-fill" id="dash-workout-bar" style="width: 0%"></div>
-          </div>
-          <button class="text-link" type="button" data-jump="workouts">前往課表打卡 →</button>
-        </article>
-
-        <!-- Water Tracker -->
-        <article class="card metric-card">
-          <div class="card-head">
-            <div class="icon-badge icon-teal">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-            </div>
-            <div>
-              <h2>今日飲水追蹤</h2>
-              <p class="muted">目標 <span id="water-goal-text">2000</span> ml</p>
-            </div>
-          </div>
-          <div class="metric-value-row">
-            <span class="metric-big" id="water-current-text">0</span>
-            <span class="metric-unit">ml (<span id="water-percent-text">0%</span>)</span>
-          </div>
-          <div class="linear-bar bar-teal">
-            <div class="linear-bar-fill" id="water-bar-fill" style="width: 0%"></div>
-          </div>
-          <div class="water-controls">
-            <button class="chip-btn" type="button" data-water="-250">-250 ml</button>
-            <button class="chip-btn chip-btn-primary" type="button" data-water="250">+250 ml</button>
-            <button class="chip-btn chip-btn-primary" type="button" data-water="500">+500 ml</button>
-          </div>
-        </article>
-
-        <!-- Calorie Summary -->
-        <article class="card metric-card">
-          <div class="card-head">
-            <div class="icon-badge icon-coral">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-3-2-5.5-3.5-8.5"/><path d="M8.5 14.5A6.5 6.5 0 0 0 12 22a6.5 6.5 0 0 0 6.5-6.5"/></svg>
-            </div>
-            <div>
-              <h2>每日目標熱量</h2>
-              <p class="muted" id="dash-goal-label">維持體態建議</p>
-            </div>
-          </div>
-          <div class="metric-value-row">
-            <span class="metric-big" id="dash-target-kcal">1,850</span>
-            <span class="metric-unit">kcal / 日</span>
-          </div>
-          <p class="muted small-note">
-            TDEE <strong id="dash-tdee-val">1,850</strong> kcal · 建議蛋白質 <strong id="dash-protein-val">116</strong> g
-          </p>
-          <button class="text-link" type="button" data-jump="calculator">調整身體數值 →</button>
-        </article>
-      </div>
-
-      <!-- Quick Preset Plans -->
-      <section class="section-block" aria-labelledby="presets-heading">
-        <div class="section-head">
-          <div>
-            <h2 id="presets-heading">一鍵套用活力課表</h2>
-            <p class="muted">不確定今天練什麼？挑一組適合今天狀態的菜單直接加入今日課表。</p>
-          </div>
-        </div>
-        <div class="preset-grid">
-          <article class="card preset-card">
-            <div class="preset-top">
-              <span class="pill pill-green">10 分鐘・低強度</span>
-              <span class="preset-tag">伸展喚醒</span>
-            </div>
-            <h3>晨間舒展與體態喚醒</h3>
-            <p class="muted">舒緩肩頸緊繃、喚醒脊椎活動度，適合早晨起床或久坐辦公後。</p>
-            <ul class="preset-list">
-              <li>貓牛式脊椎伸展 · 2 組 × 10 次</li>
-              <li>胸椎旋轉伸展 · 左右各 8 次</li>
-              <li>下犬式小腿拉伸 · 2 組 × 30 秒</li>
-              <li>嬰兒式深呼吸放鬆 · 60 秒</li>
-            </ul>
-            <button class="btn btn-secondary btn-full" type="button" data-preset="morning">加入今日課表</button>
-          </article>
-
-          <article class="card preset-card">
-            <div class="preset-top">
-              <span class="pill pill-coral">15 分鐘・中強度</span>
-              <span class="preset-tag">核心燃脂</span>
-            </div>
-            <h3>居家無器材核心循環</h3>
-            <p class="muted">一張瑜珈墊就能開始，強化核心穩定度並溫和提升心率。</p>
-            <ul class="preset-list">
-              <li>開合跳熱身 · 2 組 × 45 秒</li>
-              <li>死蟲式核心控制 · 3 組 × 12 次</li>
-              <li>標準平板支撐 · 3 組 × 40 秒</li>
-              <li>登山者交替跑 · 3 組 × 30 秒</li>
-              <li>臀橋核心收緊 · 3 組 × 15 次</li>
-            </ul>
-            <button class="btn btn-secondary btn-full" type="button" data-preset="core">加入今日課表</button>
-          </article>
-
-          <article class="card preset-card">
-            <div class="preset-top">
-              <span class="pill pill-teal">25 分鐘・中高強度</span>
-              <span class="preset-tag">全身肌力</span>
-            </div>
-            <h3>全身平衡肌力入門</h3>
-            <p class="muted">兼顧下肢、上肢與核心的經典複合動作，建立基礎肌力與代謝。</p>
-            <ul class="preset-list">
-              <li>徒手深蹲 · 4 組 × 15 次</li>
-              <li>跪姿／標準伏地挺身 · 3 組 × 10 次</li>
-              <li>交替後撤弓箭步 · 3 組 × 12 次</li>
-              <li>俯身超人式背肌 · 3 組 × 15 次</li>
-              <li>側平板支撐 · 左右各 30 秒</li>
-            </ul>
-            <button class="btn btn-secondary btn-full" type="button" data-preset="fullbody">加入今日課表</button>
-          </article>
-        </div>
-      </section>
-    </section>
-
-    <!-- ==================== PANEL 2: WORKOUT PLANNER ==================== -->
-    <section id="panel-workouts" class="tab-panel" aria-labelledby="workouts-heading">
+    <!-- ==================== PANEL 1: WORKOUT PLANNER ==================== -->
+    <section id="panel-workouts" class="tab-panel is-active" aria-labelledby="workouts-heading">
       <div class="page-header">
         <div>
           <h1 id="workouts-heading">每週課表與打卡紀錄</h1>
@@ -557,7 +387,6 @@
                 <span class="muted">每日建議飲水量</span>
                 <strong class="water-rec-val"><span id="res-water">2,100</span> ml</strong>
               </div>
-              <button class="btn btn-primary btn-sm" id="btn-apply-water" type="button">套用到今日飲水目標</button>
             </div>
           </div>
         </div>
@@ -571,11 +400,7 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="行動版主選單">
-    <button class="mobile-nav-btn is-active" data-tab="dashboard" type="button">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-      <span>總覽</span>
-    </button>
-    <button class="mobile-nav-btn" data-tab="workouts" type="button">
+    <button class="mobile-nav-btn is-active" data-tab="workouts" type="button">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span>課表</span>
     </button>
@@ -592,6 +417,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
