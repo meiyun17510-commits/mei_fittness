@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>mFit｜輕盈日常健身管理</title>
-  <meta name="description" content="mFit 淺粉與淺藍主題的日常健身管理頁面，內建當年當月日曆、週一至週日訓練天數計算工具，以及一週2-3練與一週4練重訓課表。" />
+  <meta name="description" content="mFit 淺粉與淺藍主題的日常健身管理頁面，內建當年當月日曆、週一至週日訓練天數計算工具、一週2-3練與一週4練重訓課表，以及訓練重量紀錄。" />
   <link rel="icon" type="image/png" href="mfit-icon.png" />
   <link rel="apple-touch-icon" href="mfit-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -28,6 +28,7 @@
       <nav class="main-nav" aria-label="主導覽分頁" role="tablist">
         <button type="button" class="nav-tab-btn is-active" id="tab-btn-home" data-tab="home" role="tab" aria-selected="true" aria-controls="panel-home">主頁</button>
         <button type="button" class="nav-tab-btn" id="tab-btn-plans" data-tab="plans" role="tab" aria-selected="false" aria-controls="panel-plans">課表</button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-records" data-tab="records" role="tab" aria-selected="false" aria-controls="panel-records">紀錄</button>
       </nav>
 
       <div class="today-chip" id="topbar-today" aria-live="polite">
@@ -160,7 +161,7 @@
       <section id="plans-picker-view" aria-labelledby="plans-heading">
         <div class="intro-head">
           <h2 id="plans-heading" class="section-page-title">專屬重訓課表</h2>
-          <p class="intro-subtitle">選擇適合本週時間安排的訓練頻率，點擊按鈕進入完整課表與超負荷進階紀錄。</p>
+          <p class="intro-subtitle">選擇適合本週時間安排的訓練頻率，點擊按鈕進入完整課表並記錄每組重量。</p>
         </div>
 
         <div class="plan-choice-grid">
@@ -175,7 +176,7 @@
             <div class="plan-choice-meta">
               <span>3 個循環日</span>
               <span>20 項動作</span>
-              <span>進階里程碑追蹤</span>
+              <span>逐組重量紀錄</span>
             </div>
           </button>
 
@@ -190,7 +191,7 @@
             <div class="plan-choice-meta">
               <span>4 個專項日</span>
               <span>24 項動作</span>
-              <span>進階數據追蹤</span>
+              <span>逐組重量紀錄</span>
             </div>
           </button>
         </div>
@@ -223,7 +224,7 @@
           </div>
         </div>
 
-        <div class="plan-day-filter" id="plan-day-filter" role="tablist" aria-label="篩選訓練日"></div>
+        <div class="plan-day-filter" id="plan-day-filter" role="tablist" aria-label="選擇訓練日"></div>
 
         <div class="plan-days-list" id="plan-days-list"></div>
 
@@ -238,6 +239,22 @@
         </section>
       </section>
     </div>
+
+    <!-- ==================== TAB 3: RECORDS (紀錄) ==================== -->
+    <div id="panel-records" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-records" hidden>
+      <section class="intro-head records-intro-row" aria-labelledby="records-heading">
+        <div>
+          <h2 id="records-heading" class="section-page-title">訓練重量紀錄</h2>
+          <p class="intro-subtitle">自動整理執行過的課表項目，查看每個動作做過的最輕重量與最重重量（kg）。</p>
+        </div>
+        <div class="records-summary-pills" id="records-summary-pills">
+          <span class="record-stat-pill pill-blue-soft">已紀錄 <strong id="records-total-exercises">0</strong> 項動作</span>
+          <span class="record-stat-pill pill-pink-soft">最高重量 <strong id="records-overall-max">—</strong></span>
+        </div>
+      </section>
+
+      <div id="records-content"></div>
+    </div>
   </main>
 
   <footer class="footer container">
@@ -247,8 +264,24 @@
     </p>
   </footer>
 
+  <!-- Center Completion Celebration Modal -->
+  <div class="modal-backdrop" id="completion-modal" role="dialog" aria-modal="true" aria-labelledby="completion-modal-title" hidden>
+    <div class="modal-card">
+      <button type="button" class="modal-close-btn" id="btn-close-modal" aria-label="關閉通知">×</button>
+      <div class="modal-icon-badge" aria-hidden="true">
+        <img src="mfit-icon.png" alt="" width="56" height="56" />
+      </div>
+      <h2 id="completion-modal-title" class="modal-title">今天你努力完成了！很棒！</h2>
+      <p class="modal-desc" id="completion-modal-desc">整份課表已全數完成，本次訓練重量已同步保存至「上次紀錄」與「紀錄」分頁。</p>
+      <div class="modal-actions">
+        <button type="button" class="primary-checkin-btn modal-primary-btn" id="btn-modal-confirm">太棒了！收下鼓勵</button>
+        <button type="button" class="modal-secondary-btn" id="btn-modal-next-round">清空本輪勾選・準備下次訓練</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
