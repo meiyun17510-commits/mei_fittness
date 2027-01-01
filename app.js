@@ -4,6 +4,7 @@
   const STORAGE_KEY = 'mfit_training_state_v1';
   const PLANS_STORAGE_KEY = 'mfit_plans_progress_v2';
   const LEGACY_PLANS_KEY = 'mfit_plans_progress_v1';
+  const TIMER_STORAGE_KEY = 'mfit_workout_timer_v1';
   const WEEKDAY_LABELS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
   const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'];
   const KG_TO_LB = 2.20462262;
@@ -71,7 +72,15 @@
             { name: '啞鈴飛鳥', sets: '3 組 × 20 下', setCount: 3 },
             { name: '反向飛鳥', sets: '3 組 × 15 下', setCount: 3 },
             { name: '負重羅馬椅挺身', sets: '3 組 × 12–15 下', setCount: 3 },
-            { name: '二頭彎舉 + 三頭下壓', sets: '各 2 組 × 12 下', setCount: 2 },
+            {
+              name: '二頭彎舉 + 三頭下壓',
+              sets: '各 2 組 × 12 下',
+              setCount: 2,
+              subItems: [
+                { name: '二頭彎舉', setCount: 2 },
+                { name: '三頭下壓', setCount: 2 },
+              ],
+            },
           ],
         },
         {
@@ -80,7 +89,7 @@
           accent: 'accent-blue',
           title: '引體懸停 + 下肢強化',
           exercises: [
-            { name: '單槓頂點等長懸停', sets: '3 組 × 5–8 秒', setCount: 3, core: true },
+            { name: '單槓頂點等長懸停', sets: '3 組 × 5–8 秒', setCount: 3, unit: 's', core: true },
             { name: '高腳位腿推機／相撲硬舉', sets: '3 組 × 8–10 下', setCount: 3, core: true },
             {
               name: '斜身引體',
@@ -160,7 +169,15 @@
               note: '椅背 30 度，核心肋骨下壓，下放維持 2 秒張力',
             },
             { name: '啞鈴肩推', sets: '3 組 × 8–10 下', setCount: 3 },
-            { name: '飛鳥 + 滑輪臉拉', sets: '3 組 × 15 下', setCount: 3 },
+            {
+              name: '飛鳥 + 滑輪臉拉',
+              sets: '3 組 × 15 下',
+              setCount: 3,
+              subItems: [
+                { name: '飛鳥', setCount: 3 },
+                { name: '滑輪臉拉', setCount: 3 },
+              ],
+            },
             { name: '反向捲腹', sets: '3 組 × 12 下（或撐 30 秒）', setCount: 3 },
             { name: '俄羅斯轉體', sets: '3 組 × 12 下', setCount: 3 },
           ],
@@ -200,6 +217,7 @@
               name: '彈力帶輔助頂點懸停',
               sets: '4 組 × 5–8 秒',
               setCount: 4,
+              unit: 's',
               core: true,
               note: '做法：將中粗彈力帶（扣除 15–20 公斤阻力）掛在單槓上，單腳踩入。踩箱起跳，下巴過槓、胸口貼近單槓。',
             },
@@ -210,8 +228,24 @@
               note: '胸貼靠墊，手肘貼身側往後拉，強化中下背厚度',
             },
             { name: '伏地挺身', sets: '3 組 × 10–12 下', setCount: 3 },
-            { name: '飛鳥 + 反向飛鳥', sets: '3 組 × 15 下', setCount: 3 },
-            { name: '二頭彎舉 + 三頭下壓 超級組', sets: '2 組 × 12 下', setCount: 2 },
+            {
+              name: '飛鳥 + 反向飛鳥',
+              sets: '3 組 × 15 下',
+              setCount: 3,
+              subItems: [
+                { name: '飛鳥', setCount: 3 },
+                { name: '反向飛鳥', setCount: 3 },
+              ],
+            },
+            {
+              name: '二頭彎舉 + 三頭下壓 超級組',
+              sets: '2 組 × 12 下',
+              setCount: 2,
+              subItems: [
+                { name: '二頭彎舉', setCount: 2 },
+                { name: '三頭下壓', setCount: 2 },
+              ],
+            },
           ],
         },
         {
@@ -397,6 +431,51 @@
     };
   }
 
+  function getExerciseUnit(ex) {
+    if (ex && ex.unit === 's') return 's';
+    if (ex && typeof ex.sets === 'string' && /[×x]\s*[\d.–-]+\s*(秒|s)\b/i.test(ex.sets)) {
+      return 's';
+    }
+    return 'kg';
+  }
+
+  function getExerciseSubItems(ex, sessionId, exIdx) {
+    const defaultUnit = getExerciseUnit(ex);
+    if (Array.isArray(ex.subItems) && ex.subItems.length > 0) {
+      return ex.subItems.map((sub, subIdx) => ({
+        name: sub.name,
+        setCount: sub.setCount || ex.setCount,
+        unit: sub.unit || defaultUnit,
+        slotPrefix: `${sessionId}-${exIdx}-sub${subIdx}`,
+        isSub: true,
+      }));
+    }
+    if (typeof ex.name === 'string' && ex.name.includes('+')) {
+      const parts = ex.name
+        .split('+')
+        .map((s) => s.replace(/超級組/g, '').trim())
+        .filter(Boolean);
+      if (parts.length > 1) {
+        return parts.map((partName, subIdx) => ({
+          name: partName,
+          setCount: ex.setCount,
+          unit: defaultUnit,
+          slotPrefix: `${sessionId}-${exIdx}-sub${subIdx}`,
+          isSub: true,
+        }));
+      }
+    }
+    return [
+      {
+        name: ex.name,
+        setCount: ex.setCount,
+        unit: defaultUnit,
+        slotPrefix: `${sessionId}-${exIdx}`,
+        isSub: false,
+      },
+    ];
+  }
+
   function normalizeExerciseLogs(rawLogs) {
     const normalized = {};
     if (!rawLogs || typeof rawLogs !== 'object') return normalized;
@@ -408,6 +487,7 @@
           .map((e) => ({
             date: typeof e.date === 'string' ? e.date : '',
             sessionId: e.sessionId || null,
+            unit: e.unit === 's' ? 's' : 'kg',
             weights: e.weights.map(parseValidWeight).filter((w) => w !== null),
           }))
           .filter((e) => e.weights.length > 0);
@@ -422,6 +502,7 @@
               {
                 date: typeof log.lastDate === 'string' ? log.lastDate : '',
                 sessionId: null,
+                unit: log.unit === 's' ? 's' : 'kg',
                 weights: cleanWeights,
               },
             ],
@@ -474,9 +555,33 @@
     }
   }
 
+  function loadWorkoutTimerState() {
+    try {
+      const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+      if (!raw) return { accumulatedMs: 0, running: false, startedAt: null };
+      const parsed = JSON.parse(raw);
+      return {
+        accumulatedMs: Math.max(0, Number(parsed && parsed.accumulatedMs) || 0),
+        running: Boolean(parsed && parsed.running && typeof parsed.startedAt === 'number'),
+        startedAt: parsed && typeof parsed.startedAt === 'number' ? parsed.startedAt : null,
+      };
+    } catch {
+      return { accumulatedMs: 0, running: false, startedAt: null };
+    }
+  }
+
+  function saveWorkoutTimerState() {
+    try {
+      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(workoutTimer));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   let nowRef = new Date();
   let state = loadState(nowRef);
   let plansProgress = loadPlansProgress(nowRef);
+  let workoutTimer = loadWorkoutTimerState();
   let viewYear = nowRef.getFullYear();
   let viewMonth = nowRef.getMonth(); // 0-11
   let activeTab = 'home'; // 'home' | 'plans' | 'records'
@@ -524,7 +629,13 @@
   const recordsOverallMaxEl = document.getElementById('records-overall-max');
   const btnDeleteAllRecordsEl = document.getElementById('btn-delete-all-records');
 
+  const workoutTimerDisplayEl = document.getElementById('workout-timer-display');
+  const workoutTimerStatusEl = document.getElementById('workout-timer-status');
+  const btnWorkoutTimerToggleEl = document.getElementById('btn-workout-timer-toggle');
+  const btnWorkoutTimerResetEl = document.getElementById('btn-workout-timer-reset');
+
   const completionModalEl = document.getElementById('completion-modal');
+  const completionModalDurationEl = document.getElementById('completion-modal-duration');
   const completionModalDescEl = document.getElementById('completion-modal-desc');
   const fireworksCanvasEl = document.getElementById('fireworks-canvas');
   const btnCloseModalEl = document.getElementById('btn-close-modal');
@@ -624,44 +735,131 @@
     }
   }
 
+  // ==================== BOTTOM WORKOUT DURATION TIMER ====================
+  function getWorkoutTimerElapsedMs() {
+    if (workoutTimer.running && typeof workoutTimer.startedAt === 'number') {
+      return Math.max(0, workoutTimer.accumulatedMs + (Date.now() - workoutTimer.startedAt));
+    }
+    return Math.max(0, workoutTimer.accumulatedMs);
+  }
+
+  function formatHHMMSS(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+  }
+
+  function formatDurationZh(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (hrs > 0) {
+      return `${hrs} 小時 ${pad2(mins)} 分 ${pad2(secs)} 秒`;
+    }
+    return `${pad2(mins)} 分 ${pad2(secs)} 秒`;
+  }
+
+  function renderWorkoutTimer() {
+    if (!workoutTimerDisplayEl) return;
+    const elapsedMs = getWorkoutTimerElapsedMs();
+    workoutTimerDisplayEl.textContent = formatHHMMSS(elapsedMs);
+
+    workoutTimerStatusEl.classList.toggle('is-running', workoutTimer.running);
+    workoutTimerStatusEl.classList.toggle('is-paused', !workoutTimer.running && elapsedMs > 0);
+    workoutTimerStatusEl.textContent = workoutTimer.running
+      ? '計時中'
+      : elapsedMs > 0
+        ? '已暫停'
+        : '準備中';
+
+    btnWorkoutTimerToggleEl.classList.toggle('is-running', workoutTimer.running);
+    btnWorkoutTimerToggleEl.textContent = workoutTimer.running
+      ? '暫停計時'
+      : elapsedMs > 0
+        ? '繼續計時'
+        : '開始計時';
+  }
+
+  function toggleWorkoutTimer() {
+    if (workoutTimer.running) {
+      workoutTimer.accumulatedMs = getWorkoutTimerElapsedMs();
+      workoutTimer.running = false;
+      workoutTimer.startedAt = null;
+    } else {
+      workoutTimer.running = true;
+      workoutTimer.startedAt = Date.now();
+    }
+    saveWorkoutTimerState();
+    renderWorkoutTimer();
+  }
+
+  function pauseWorkoutTimer() {
+    if (!workoutTimer.running) return;
+    workoutTimer.accumulatedMs = getWorkoutTimerElapsedMs();
+    workoutTimer.running = false;
+    workoutTimer.startedAt = null;
+    saveWorkoutTimerState();
+    renderWorkoutTimer();
+  }
+
+  function resetWorkoutTimer() {
+    workoutTimer.accumulatedMs = 0;
+    workoutTimer.running = false;
+    workoutTimer.startedAt = null;
+    saveWorkoutTimerState();
+    renderWorkoutTimer();
+    showToast('訓練時間計時器已重設為 00:00:00');
+  }
+
   // ==================== WEIGHT RECORDS & COMPLETION HELPERS ====================
   function commitSessionWeightsToHistory(session, now = new Date()) {
     const todayStr = formatDateKey(now);
     let committedAny = false;
 
     session.exercises.forEach((ex, exIdx) => {
-      const validWeights = [];
-      for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
-        const slotKey = `${session.id}-${exIdx}-${sIdx}`;
-        const parsed = parseValidWeight(plansProgress.currentWeights[slotKey]);
-        if (parsed !== null) {
-          if (!Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
-            const prev = plansProgress.lastWeights[slotKey];
-            plansProgress.preTodayLastWeights[slotKey] =
-              prev !== undefined && prev !== null && prev !== '' ? prev : null;
+      const subItems = getExerciseSubItems(ex, session.id, exIdx);
+      subItems.forEach((sub) => {
+        const validWeights = [];
+        for (let sIdx = 0; sIdx < sub.setCount; sIdx += 1) {
+          const slotKey = `${sub.slotPrefix}-${sIdx}`;
+          const parsed = parseValidWeight(plansProgress.currentWeights[slotKey]);
+          if (parsed !== null) {
+            if (!Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
+              const prev = plansProgress.lastWeights[slotKey];
+              plansProgress.preTodayLastWeights[slotKey] =
+                prev !== undefined && prev !== null && prev !== '' ? prev : null;
+            }
+            plansProgress.lastWeights[slotKey] = parsed;
+            plansProgress.committedSnapshots[slotKey] = parsed;
+            validWeights.push(parsed);
+            committedAny = true;
           }
-          plansProgress.lastWeights[slotKey] = parsed;
-          plansProgress.committedSnapshots[slotKey] = parsed;
-          validWeights.push(parsed);
-          committedAny = true;
         }
-      }
 
-      if (validWeights.length > 0) {
-        if (!plansProgress.exerciseLogs[ex.name] || !Array.isArray(plansProgress.exerciseLogs[ex.name].entries)) {
-          plansProgress.exerciseLogs[ex.name] = { entries: [] };
+        if (validWeights.length > 0) {
+          if (!plansProgress.exerciseLogs[sub.name] || !Array.isArray(plansProgress.exerciseLogs[sub.name].entries)) {
+            plansProgress.exerciseLogs[sub.name] = { entries: [] };
+          }
+          const entries = plansProgress.exerciseLogs[sub.name].entries;
+          const existingIdx = entries.findIndex(
+            (entry) => entry.date === todayStr && entry.sessionId === session.id
+          );
+          const newEntry = {
+            date: todayStr,
+            sessionId: session.id,
+            unit: sub.unit,
+            weights: validWeights,
+          };
+          if (existingIdx >= 0) {
+            entries[existingIdx] = newEntry;
+          } else {
+            entries.push(newEntry);
+          }
         }
-        const entries = plansProgress.exerciseLogs[ex.name].entries;
-        const existingIdx = entries.findIndex(
-          (entry) => entry.date === todayStr && entry.sessionId === session.id
-        );
-        const newEntry = { date: todayStr, sessionId: session.id, weights: validWeights };
-        if (existingIdx >= 0) {
-          entries[existingIdx] = newEntry;
-        } else {
-          entries.push(newEntry);
-        }
-      }
+      });
     });
 
     if (committedAny) {
@@ -715,22 +913,25 @@
     const now = new Date();
     ensureCurrentWeekUpToDate(now);
 
-    // 1. Clear current session weight inputs and restore pre-today lastWeights snapshot
+    // 1. Clear current session inputs and restore pre-today lastWeights snapshot
     session.exercises.forEach((ex, exIdx) => {
-      for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
-        const slotKey = `${session.id}-${exIdx}-${sIdx}`;
-        delete plansProgress.currentWeights[slotKey];
-        delete plansProgress.committedSnapshots[slotKey];
-        if (Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
-          const prevVal = plansProgress.preTodayLastWeights[slotKey];
-          if (prevVal === null || prevVal === undefined) {
-            delete plansProgress.lastWeights[slotKey];
-          } else {
-            plansProgress.lastWeights[slotKey] = prevVal;
+      const subItems = getExerciseSubItems(ex, session.id, exIdx);
+      subItems.forEach((sub) => {
+        for (let sIdx = 0; sIdx < sub.setCount; sIdx += 1) {
+          const slotKey = `${sub.slotPrefix}-${sIdx}`;
+          delete plansProgress.currentWeights[slotKey];
+          delete plansProgress.committedSnapshots[slotKey];
+          if (Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
+            const prevVal = plansProgress.preTodayLastWeights[slotKey];
+            if (prevVal === null || prevVal === undefined) {
+              delete plansProgress.lastWeights[slotKey];
+            } else {
+              plansProgress.lastWeights[slotKey] = prevVal;
+            }
+            delete plansProgress.preTodayLastWeights[slotKey];
           }
-          delete plansProgress.preTodayLastWeights[slotKey];
         }
-      }
+      });
     });
 
     // 2. Delete ONLY today's entries in「紀錄」(preserving all previous days' data)
@@ -761,10 +962,12 @@
   function completeSession(session) {
     const now = new Date();
     ensureCurrentWeekUpToDate(now);
+    pauseWorkoutTimer();
+    const elapsedMs = getWorkoutTimerElapsedMs();
     commitSessionWeightsToHistory(session, now);
     syncTodayHomeCheckin(now);
     renderAll(now);
-    openCompletionModal(session);
+    openCompletionModal(session, elapsedMs);
   }
 
   // ==================== FULL-PAGE FIREWORKS EFFECT ====================
@@ -945,8 +1148,11 @@
     }
   }
 
-  function openCompletionModal(session) {
-    completionModalDescEl.textContent = `已完成【${session.code}】${session.title}，已同步今日主頁打卡並將訓練重量記錄至「紀錄」分頁！`;
+  function openCompletionModal(session, elapsedMs = getWorkoutTimerElapsedMs()) {
+    if (completionModalDurationEl) {
+      completionModalDurationEl.textContent = `本次訓練時間：${formatDurationZh(elapsedMs)}（${formatHHMMSS(elapsedMs)}）`;
+    }
+    completionModalDescEl.textContent = `已完成【${session.code}】${session.title}，已同步今日主頁打卡並將訓練數據記錄至「紀錄」分頁！`;
     completionModalEl.hidden = false;
     startFireworks();
     btnModalConfirmEl.focus();
@@ -958,16 +1164,18 @@
   }
 
   /**
-   * Computes aggregated min/max weight records across all exercises recorded via「完成課表」.
+   * Computes aggregated min/max records across all exercises recorded via「完成課表」.
    */
   function computeExerciseWeightRecords() {
     const map = new Map();
 
-    function addSample(name, weight, dateStr) {
+    function addSample(name, weight, dateStr, unit) {
       if (weight === null) return;
+      const cleanUnit = unit === 's' ? 's' : 'kg';
       if (!map.has(name)) {
         map.set(name, {
           name,
+          unit: cleanUnit,
           min: weight,
           max: weight,
           count: 1,
@@ -978,6 +1186,7 @@
         if (weight < entry.min) entry.min = weight;
         if (weight > entry.max) entry.max = weight;
         entry.count += 1;
+        if (cleanUnit === 's') entry.unit = 's';
         if (dateStr && (!entry.lastDate || dateStr > entry.lastDate)) {
           entry.lastDate = dateStr;
         }
@@ -991,13 +1200,16 @@
         entry.weights.forEach((w) => {
           const parsed = parseValidWeight(w);
           if (parsed !== null) {
-            addSample(name, parsed, entry.date || '');
+            addSample(name, parsed, entry.date || '', entry.unit || 'kg');
           }
         });
       });
     });
 
-    return Array.from(map.values()).sort((a, b) => b.max - a.max || a.name.localeCompare(b.name, 'zh-Hant'));
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.unit !== b.unit) return a.unit === 'kg' ? -1 : 1;
+      return b.max - a.max || a.name.localeCompare(b.name, 'zh-Hant');
+    });
   }
 
   // ==================== HOME RENDERING ====================
@@ -1341,58 +1553,94 @@
         body.appendChild(noteEl);
       }
 
-      // Per-set weight inputs: N sets => N input boxes + "kg" + last recorded weight
-      const setsGrid = document.createElement('div');
-      setsGrid.className = 'sets-grid';
-      setsGrid.setAttribute('aria-label', `${ex.name} 每組訓練重量`);
+      // Build set input grid for a single item or each sub-item in A + B exercises
+      function buildSetsGrid(subItem) {
+        const setsGrid = document.createElement('div');
+        setsGrid.className = 'sets-grid';
+        setsGrid.setAttribute(
+          'aria-label',
+          `${subItem.name} 每組訓練${subItem.unit === 's' ? '秒數' : '重量'}`
+        );
 
-      for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
-        const slotKey = `${session.id}-${idx}-${sIdx}`;
-        const curVal = plansProgress.currentWeights[slotKey] ?? '';
-        const lastVal = plansProgress.lastWeights[slotKey];
-        const hasLast = lastVal !== undefined && lastVal !== null && lastVal !== '';
+        for (let sIdx = 0; sIdx < subItem.setCount; sIdx += 1) {
+          const slotKey = `${subItem.slotPrefix}-${sIdx}`;
+          const curVal = plansProgress.currentWeights[slotKey] ?? '';
+          const lastVal = plansProgress.lastWeights[slotKey];
+          const hasLast = lastVal !== undefined && lastVal !== null && lastVal !== '';
 
-        const slot = document.createElement('label');
-        slot.className = 'set-slot';
+          const slot = document.createElement('label');
+          slot.className = 'set-slot';
 
-        const setLabel = document.createElement('span');
-        setLabel.className = 'set-slot-label';
-        setLabel.textContent = `第${sIdx + 1}組`;
+          const setLabel = document.createElement('span');
+          setLabel.className = 'set-slot-label';
+          setLabel.textContent = `第${sIdx + 1}組`;
 
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.inputMode = 'decimal';
-        input.step = '0.5';
-        input.min = '0';
-        input.placeholder = '—';
-        input.className = 'set-weight-input';
-        input.value = curVal;
-        input.dataset.slotKey = slotKey;
-        input.setAttribute('aria-label', `${ex.name} 第 ${sIdx + 1} 組重量（公斤）`);
-        input.addEventListener('input', () => {
-          const valStr = input.value.trim();
-          delete plansProgress.committedSnapshots[slotKey];
-          if (valStr === '') {
-            delete plansProgress.currentWeights[slotKey];
-          } else {
-            plansProgress.currentWeights[slotKey] = valStr;
-          }
-          savePlansProgress();
-        });
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.inputMode = 'decimal';
+          input.step = subItem.unit === 's' ? '1' : '0.5';
+          input.min = '0';
+          input.placeholder = '—';
+          input.className = 'set-weight-input';
+          input.value = curVal;
+          input.dataset.slotKey = slotKey;
+          input.setAttribute(
+            'aria-label',
+            `${subItem.name} 第 ${sIdx + 1} 組${subItem.unit === 's' ? '秒數（s）' : '重量（公斤）'}`
+          );
+          input.addEventListener('input', () => {
+            const valStr = input.value.trim();
+            delete plansProgress.committedSnapshots[slotKey];
+            if (valStr === '') {
+              delete plansProgress.currentWeights[slotKey];
+            } else {
+              plansProgress.currentWeights[slotKey] = valStr;
+            }
+            savePlansProgress();
+          });
 
-        const unitSpan = document.createElement('span');
-        unitSpan.className = 'set-unit-kg';
-        unitSpan.textContent = 'kg';
+          const unitSpan = document.createElement('span');
+          unitSpan.className = 'set-unit-kg';
+          unitSpan.textContent = subItem.unit;
 
-        const lastSpan = document.createElement('span');
-        lastSpan.className = `set-last-weight${hasLast ? '' : ' is-empty'}`;
-        lastSpan.textContent = hasLast ? `上次 ${formatWeightNumber(lastVal)} kg` : '上次 —';
+          const lastSpan = document.createElement('span');
+          lastSpan.className = `set-last-weight${hasLast ? '' : ' is-empty'}`;
+          lastSpan.textContent = hasLast
+            ? `上次 ${formatWeightNumber(lastVal)} ${subItem.unit}`
+            : '上次 —';
 
-        slot.append(setLabel, input, unitSpan, lastSpan);
-        setsGrid.appendChild(slot);
+          slot.append(setLabel, input, unitSpan, lastSpan);
+          setsGrid.appendChild(slot);
+        }
+
+        return setsGrid;
       }
 
-      body.appendChild(setsGrid);
+      const subItems = getExerciseSubItems(ex, session.id, idx);
+      if (subItems.length > 1) {
+        const subWrap = document.createElement('div');
+        subWrap.className = 'sub-exercises-wrap';
+
+        subItems.forEach((sub, subIdx) => {
+          const group = document.createElement('div');
+          group.className = 'sub-exercise-group';
+
+          const subHead = document.createElement('div');
+          subHead.className = 'sub-exercise-header';
+          subHead.innerHTML = `
+            <span class="sub-exercise-badge">動作 ${String.fromCharCode(65 + subIdx)}</span>
+            <span class="sub-exercise-name">${sub.name}</span>
+          `;
+
+          group.append(subHead, buildSetsGrid(sub));
+          subWrap.appendChild(group);
+        });
+
+        body.appendChild(subWrap);
+      } else {
+        body.appendChild(buildSetsGrid(subItems[0]));
+      }
+
       li.append(body);
       ul.appendChild(li);
     });
@@ -1496,8 +1744,13 @@
       return;
     }
 
-    const overallMax = Math.max(...records.map((r) => r.max));
-    recordsOverallMaxEl.textContent = `${formatWeightNumber(overallMax)} kg`;
+    const kgRecords = records.filter((r) => r.unit !== 's');
+    if (kgRecords.length > 0) {
+      const overallMax = Math.max(...kgRecords.map((r) => r.max));
+      recordsOverallMaxEl.textContent = `${formatWeightNumber(overallMax)} kg`;
+    } else {
+      recordsOverallMaxEl.textContent = '—';
+    }
 
     recordsContentEl.innerHTML = '';
     const wrapper = document.createElement('section');
@@ -1505,7 +1758,7 @@
 
     const head = document.createElement('div');
     head.className = 'records-table-head';
-    head.innerHTML = '<h3>已執行課表項目（最輕／最重重量）</h3>';
+    head.innerHTML = '<h3>已執行課表項目（最輕／最重紀錄）</h3>';
 
     const list = document.createElement('div');
     list.className = 'records-list';
@@ -1513,6 +1766,10 @@
     records.forEach((rec) => {
       const card = document.createElement('article');
       card.className = 'record-exercise-card';
+      const isSeconds = rec.unit === 's';
+      const minLabel = isSeconds ? '最短秒數' : '最輕重量';
+      const maxLabel = isSeconds ? '最長秒數' : '最重重量';
+      const unitText = isSeconds ? 's' : 'kg';
 
       card.innerHTML = `
         <div class="record-ex-top">
@@ -1523,12 +1780,12 @@
         </div>
         <div class="record-minmax-row">
           <div class="minmax-box minmax-light">
-            <span>最輕重量</span>
-            <strong>${formatWeightNumber(rec.min)} kg</strong>
+            <span>${minLabel}</span>
+            <strong>${formatWeightNumber(rec.min)} ${unitText}</strong>
           </div>
           <div class="minmax-box minmax-heavy">
-            <span>最重重量</span>
-            <strong>${formatWeightNumber(rec.max)} kg</strong>
+            <span>${maxLabel}</span>
+            <strong>${formatWeightNumber(rec.max)} ${unitText}</strong>
           </div>
         </div>
       `;
@@ -1544,6 +1801,7 @@
     renderCalendar(now);
     renderWeeklyTracker(now);
     renderResetCountdown(now);
+    renderWorkoutTimer();
     if (activeTab === 'plans') {
       renderPlansTab();
     } else if (activeTab === 'records') {
@@ -1716,15 +1974,31 @@
     showToast('已將本週訓練天數歸零為 0 天');
   });
 
+  if (btnWorkoutTimerToggleEl) {
+    btnWorkoutTimerToggleEl.addEventListener('click', toggleWorkoutTimer);
+  }
+  if (btnWorkoutTimerResetEl) {
+    btnWorkoutTimerResetEl.addEventListener('click', resetWorkoutTimer);
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       tickClock();
+      renderWorkoutTimer();
     }
   });
 
-  window.addEventListener('focus', tickClock);
+  window.addEventListener('focus', () => {
+    tickClock();
+    renderWorkoutTimer();
+  });
 
   // ==================== INITIALIZE ====================
   renderAll(nowRef);
   setInterval(tickClock, 1000);
+  setInterval(() => {
+    if (workoutTimer.running) {
+      renderWorkoutTimer();
+    }
+  }, 250);
 })();
