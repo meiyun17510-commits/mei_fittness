@@ -13,29 +13,7 @@
     { key: 'sun', label: '週日', short: '日' },
   ];
 
-  const QUOTES = [
-    '每天不需要做到完美，只要比昨天多動 10 分鐘，就是最棒的進步。',
-    '流下的每一滴汗，都在悄悄幫你打造更有精神的自己。',
-    '運動不是對身體的懲罰，而是慶祝它能帶你去更遠的地方。',
-    '專注呼吸、放慢節奏，感受肌肉穩定發力的每一秒。',
-    '喝杯水、伸展一下肩膀，照顧好自己從現在開始。',
-    '穩定比強度更重要，把今天的小目標完成就是勝利！',
-  ];
-
   const PRESET_PLANS = {
-    morning: [
-      { name: '貓牛式脊椎伸展', category: '伸展', sets: '2 組 × 10 次', note: '搭配吸吐氣，溫和喚醒背部' },
-      { name: '胸椎旋轉伸展', category: '伸展', sets: '左右各 8 次', note: '視線跟隨指尖打開胸口' },
-      { name: '下犬式小腿拉伸', category: '伸展', sets: '2 組 × 30 秒', note: '雙腳交替踩地放鬆腿後側' },
-      { name: '嬰兒式深呼吸放鬆', category: '伸展', sets: '60 秒', note: '肩頸完全放鬆' },
-    ],
-    core: [
-      { name: '開合跳熱身', category: '有氧', sets: '2 組 × 45 秒', note: '輕盈落地、暖開全身' },
-      { name: '死蟲式核心控制', category: '核心', sets: '3 組 × 12 次', note: '下背貼緊地面、核心穩定' },
-      { name: '標準平板支撐', category: '核心', sets: '3 組 × 40 秒', note: '頭到腳呈一直線不塌腰' },
-      { name: '登山者交替跑', category: '有氧', sets: '3 組 × 30 秒', note: '手腕在肩膀正下方' },
-      { name: '臀橋核心收緊', category: '下肢', sets: '3 組 × 15 次', note: '頂點停頓 1 秒夾緊臀部' },
-    ],
     fullbody: [
       { name: '徒手深蹲', category: '下肢', sets: '4 組 × 15 次', note: '膝蓋順著腳尖方向、重心穩' },
       { name: '跪姿／標準伏地挺身', category: '上肢', sets: '3 組 × 10 次', note: '手肘呈 45 度角下放' },
@@ -44,14 +22,6 @@
       { name: '側平板支撐', category: '核心', sets: '左右各 30 秒', note: '感受側腹發力上提' },
     ],
   };
-
-  function getTodayDateString() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
 
   function getTodayDayKey() {
     const jsDay = new Date().getDay(); // 0=Sun, 1=Mon...
@@ -80,11 +50,6 @@
     const todayKey = getTodayDayKey();
     return {
       workouts: createSampleWorkouts(todayKey),
-      water: {
-        date: getTodayDateString(),
-        currentMl: 500,
-        goalMl: 2000,
-      },
       profile: {
         gender: 'female',
         age: 26,
@@ -102,18 +67,10 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
-      const merged = {
+      return {
         workouts: { ...base.workouts, ...(parsed.workouts || {}) },
-        water: { ...base.water, ...(parsed.water || {}) },
         profile: { ...base.profile, ...(parsed.profile || {}) },
       };
-      // Reset water intake for a new day
-      const todayStr = getTodayDateString();
-      if (merged.water.date !== todayStr) {
-        merged.water.date = todayStr;
-        merged.water.currentMl = 0;
-      }
-      return merged;
     } catch {
       return defaultState();
     }
@@ -123,7 +80,6 @@
   const todayKey = getTodayDayKey();
   let selectedDayKey = todayKey;
   let selectedCategory = '全部';
-  let quoteIndex = Math.floor(Math.random() * QUOTES.length);
 
   function saveState() {
     try {
@@ -163,103 +119,20 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  document.querySelectorAll('[data-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.jump));
-  });
-
-  document.querySelector('[data-nav="dashboard"]').addEventListener('click', (e) => {
+  document.querySelector('[data-nav="workouts"]').addEventListener('click', (e) => {
     e.preventDefault();
-    switchTab('dashboard');
+    switchTab('workouts');
   });
 
-  // ==================== DASHBOARD & WATER ====================
-  function renderGreeting() {
-    const now = new Date();
-    const hour = now.getHours();
-    let greet = '你好！準備好動起來了嗎？';
-    if (hour >= 5 && hour < 12) greet = '早安！用活力開啟美好的一天';
-    else if (hour >= 12 && hour < 18) greet = '午安！起來活動筋骨充個電吧';
-    else greet = '晚安！用一場舒壓訓練收尾今天';
-
-    document.getElementById('dashboard-heading').textContent = greet;
-    const dayObj = DAYS.find((d) => d.key === todayKey);
-    document.getElementById('today-date-label').textContent =
-      `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日`;
-    document.getElementById('today-weekday-pill').textContent = `今天是${dayObj.label}`;
-    document.getElementById('daily-quote').textContent = QUOTES[quoteIndex];
-  }
-
-  document.getElementById('btn-next-quote').addEventListener('click', () => {
-    quoteIndex = (quoteIndex + 1) % QUOTES.length;
-    document.getElementById('daily-quote').textContent = QUOTES[quoteIndex];
-  });
-
-  function renderDashboardSummary() {
+  // ==================== HEADER PROGRESS ====================
+  function renderHeaderProgress() {
     const todayList = state.workouts[todayKey] || [];
     const total = todayList.length;
     const done = todayList.filter((item) => item.done).length;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
     document.getElementById('header-progress').textContent = `${pct}%`;
-    document.getElementById('dash-ring-percent').textContent = `${pct}%`;
-
-    const circumference = 2 * Math.PI * 56;
-    const offset = circumference * (1 - pct / 100);
-    document.getElementById('dash-ring-fill').style.strokeDashoffset = offset;
-
-    document.getElementById('dash-workout-count').textContent = `${done} / ${total}`;
-    document.getElementById('dash-workout-bar').style.width = `${pct}%`;
-    document.getElementById('dash-workout-sub').textContent =
-      total === 0
-        ? '尚未安排動作，快挑組課表吧'
-        : done === total
-          ? '太棒了！今日課表已全數達標 🎉'
-          : `還有 ${total - done} 個動作等著你完成`;
-
-    // Water
-    const { currentMl, goalMl } = state.water;
-    const waterPct = Math.min(100, Math.round((currentMl / Math.max(goalMl, 1)) * 100));
-    document.getElementById('water-goal-text').textContent = goalMl.toLocaleString();
-    document.getElementById('water-current-text').textContent = currentMl.toLocaleString();
-    document.getElementById('water-percent-text').textContent = `${waterPct}%`;
-    document.getElementById('water-bar-fill').style.width = `${waterPct}%`;
   }
-
-  document.querySelectorAll('[data-water]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const delta = Number(btn.dataset.water);
-      state.water.currentMl = Math.max(0, Math.min(6000, state.water.currentMl + delta));
-      saveState();
-      renderDashboardSummary();
-      if (delta > 0) {
-        showToast(`已紀錄喝水 +${delta} ml 💧`);
-      }
-    });
-  });
-
-  document.querySelectorAll('[data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const planKey = btn.dataset.preset;
-      const items = PRESET_PLANS[planKey];
-      if (!items) return;
-      const newEntries = items.map((item) => ({
-        id: uid(),
-        name: item.name,
-        category: item.category,
-        sets: item.sets,
-        note: item.note,
-        done: false,
-      }));
-      state.workouts[todayKey] = [...(state.workouts[todayKey] || []), ...newEntries];
-      selectedDayKey = todayKey;
-      selectedCategory = '全部';
-      saveState();
-      renderAllWorkouts();
-      renderDashboardSummary();
-      showToast(`已加入 ${newEntries.length} 個動作到今日課表！`);
-      switchTab('workouts');
-    });
-  });
 
   // ==================== WORKOUT PLANNER ====================
   const weekdayBar = document.getElementById('weekday-bar');
@@ -321,7 +194,7 @@
       const empty = document.createElement('li');
       empty.className = 'empty-state';
       empty.innerHTML = selectedCategory === '全部'
-        ? '<strong>這一天目前沒有排定訓練</strong><span>從左側新增動作，或到「今日總覽」一鍵套用精選課表。</span>'
+        ? '<strong>這一天目前沒有排定訓練</strong><span>從左側新增動作，或點擊上方「載入範例課表」快速開始。</span>'
         : `<strong>目前沒有「${selectedCategory}」分類的動作</strong><span>切換到「全部」查看此日所有項目。</span>`;
       workoutListEl.appendChild(empty);
       return;
@@ -342,7 +215,7 @@
         item.done = !item.done;
         saveState();
         renderAllWorkouts();
-        renderDashboardSummary();
+        renderHeaderProgress();
       });
 
       const body = document.createElement('div');
@@ -376,7 +249,7 @@
         state.workouts[selectedDayKey] = state.workouts[selectedDayKey].filter((x) => x.id !== item.id);
         saveState();
         renderAllWorkouts();
-        renderDashboardSummary();
+        renderHeaderProgress();
       });
 
       li.append(checkBtn, body, delBtn);
@@ -416,7 +289,7 @@
     selectedCategory = '全部';
     saveState();
     renderAllWorkouts();
-    renderDashboardSummary();
+    renderHeaderProgress();
     showToast(`已新增「${name}」`);
   });
 
@@ -433,7 +306,7 @@
     const removed = before - state.workouts[selectedDayKey].length;
     saveState();
     renderAllWorkouts();
-    renderDashboardSummary();
+    renderHeaderProgress();
     showToast(removed > 0 ? `已清除 ${removed} 個已完成項目` : '目前沒有已完成的項目');
   });
 
@@ -446,7 +319,7 @@
     selectedCategory = '全部';
     saveState();
     renderAllWorkouts();
-    renderDashboardSummary();
+    renderHeaderProgress();
     showToast('已載入全身平衡肌力範例課表！');
   });
 
@@ -835,12 +708,6 @@
     document.getElementById('res-carbs').textContent = carbsG;
     document.getElementById('res-fat').textContent = fatG;
     document.getElementById('res-water').textContent = latestRecommendedWater.toLocaleString();
-
-    // Sync Dashboard Calorie Card
-    document.getElementById('dash-goal-label').textContent = goalTitle;
-    document.getElementById('dash-target-kcal').textContent = targetKcal.toLocaleString();
-    document.getElementById('dash-tdee-val').textContent = tdee.toLocaleString();
-    document.getElementById('dash-protein-val').textContent = proteinG;
   }
 
   document.querySelectorAll('[data-gender]').forEach((btn) => {
@@ -872,19 +739,11 @@
     });
   });
 
-  document.getElementById('btn-apply-water').addEventListener('click', () => {
-    state.water.goalMl = latestRecommendedWater;
-    saveState();
-    renderDashboardSummary();
-    showToast(`今日飲水目標已更新為 ${latestRecommendedWater.toLocaleString()} ml 💧`);
-  });
-
   // ==================== INIT ====================
-  renderGreeting();
   syncCalculatorInputs();
   calculateAndRenderHealth();
   renderAllWorkouts();
-  renderDashboardSummary();
+  renderHeaderProgress();
   renderTimerSettings();
   resetTimer();
 })();
