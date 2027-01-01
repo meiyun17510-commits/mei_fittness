@@ -1489,6 +1489,54 @@ input {
   background: var(--surface-tint);
 }
 
+/* Combined A + B Sub-Exercise Groups */
+.sub-exercises-wrap {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sub-exercise-group {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--line);
+}
+
+.sub-exercise-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sub-exercise-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.sub-exercise-group:nth-child(even) .sub-exercise-badge {
+  background: var(--pink-100);
+  color: var(--pink-600);
+}
+
+.sub-exercise-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sub-exercise-group .sets-grid {
+  margin-top: 0;
+}
+
 /* Progression Milestones */
 .milestones-card {
   padding: 22px 24px;
@@ -1870,8 +1918,23 @@ input {
   letter-spacing: -0.01em;
 }
 
+.modal-duration-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--pink-50), var(--blue-50));
+  border: 1px solid var(--blue-200);
+  color: var(--blue-600);
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .modal-desc {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 0.9rem;
   color: var(--ink-soft);
   line-height: 1.6;
@@ -1886,6 +1949,141 @@ input {
 
 .modal-primary-btn {
   padding: 13px 18px;
+}
+
+/* ==================== BOTTOM WORKOUT DURATION TIMER ==================== */
+.workout-timer-section {
+  margin-top: 28px;
+  padding: 20px 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: linear-gradient(135deg, rgba(254, 241, 246, 0.88) 0%, #ffffff 50%, rgba(239, 247, 254, 0.92) 100%);
+  border: 1px solid rgba(184, 220, 250, 0.9);
+}
+
+.workout-timer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workout-timer-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.workout-timer-title-row svg {
+  color: var(--pink-400);
+  flex-shrink: 0;
+}
+
+.workout-timer-title-row h2 {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.timer-status-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.timer-status-badge.is-running {
+  background: var(--pink-100);
+  border-color: transparent;
+  color: var(--pink-600);
+}
+
+.timer-status-badge.is-paused {
+  background: var(--blue-100);
+  border-color: transparent;
+  color: var(--blue-600);
+}
+
+.workout-timer-sub {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.workout-timer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.workout-timer-clock {
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-size: clamp(1.65rem, 2.8vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  min-width: 146px;
+  text-align: center;
+}
+
+.workout-timer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer-primary-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 11px 20px;
+  background: linear-gradient(135deg, var(--pink-400), var(--blue-400));
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn);
+  transition: transform 0.15s ease, filter 0.18s ease;
+}
+
+.timer-primary-btn:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.timer-primary-btn.is-running {
+  background: linear-gradient(135deg, var(--blue-50), var(--pink-50));
+  color: var(--pink-600);
+  border: 1.5px solid var(--pink-200);
+  box-shadow: none;
+}
+
+.timer-reset-btn {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink-soft);
+  padding: 10px 15px;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.timer-reset-btn:hover {
+  background: var(--pink-50);
+  border-color: var(--pink-200);
+  color: var(--pink-600);
 }
 
 /* ==================== FOOTER & TOAST ==================== */
