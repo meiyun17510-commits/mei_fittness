@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mFit｜輕盈日常健身管理</title>
+  <meta name="description" content="mFit 淺粉與淺藍主題的日常健身管理頁面，內建當年當月日曆與週一至週日訓練天數計算工具，每週一凌晨 12 點自動重新計算。" />
+  <link rel="icon" type="image/png" href="mfit-icon.png" />
+  <link rel="apple-touch-icon" href="mfit-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand" aria-label="mFit 健身管理首頁">
+        <img src="mfit-icon.png" alt="mFit 可愛胖胖體圖示" class="brand-icon" width="46" height="46" />
+        <div class="brand-copy">
+          <span class="brand-wordmark" aria-label="mFit">
+            <span class="wm-m">m</span><span class="wm-fit">Fit</span>
+          </span>
+          <span class="brand-tagline">輕盈日常健身管理</span>
+        </div>
+      </a>
+
+      <div class="today-chip" id="topbar-today" aria-live="polite">
+        <span class="today-chip-date" id="topbar-date-text">載入日期中…</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="main container">
+    <section class="intro-head" aria-labelledby="page-title">
+      <h1 id="page-title">用溫柔的節奏，記錄每一場訓練</h1>
+      <p class="intro-subtitle">檢視當月訓練日曆，並自動統計每週一至週日的累積訓練天數。</p>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- Primary Column: Current Year & Month Calendar Table + Required Sentence Below -->
+      <div class="calendar-column">
+        <section class="surface calendar-card" aria-labelledby="calendar-month-title">
+          <div class="calendar-header">
+            <div class="calendar-title-group">
+              <h2 id="calendar-month-title">2027 年 1 月</h2>
+              <span class="calendar-month-badge" id="calendar-month-summary">本月已訓練 0 天</span>
+            </div>
+            <div class="calendar-nav" role="group" aria-label="切換月份">
+              <button type="button" class="icon-nav-btn" id="btn-prev-month" aria-label="上個月" title="上個月">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="text-nav-btn" id="btn-this-month">本月</button>
+              <button type="button" class="icon-nav-btn" id="btn-next-month" aria-label="下個月" title="下個月">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="calendar-table-wrap">
+            <table class="calendar-table" id="calendar-table" aria-describedby="calendar-legend">
+              <thead>
+                <tr>
+                  <th scope="col">週一</th>
+                  <th scope="col">週二</th>
+                  <th scope="col">週三</th>
+                  <th scope="col">週四</th>
+                  <th scope="col">週五</th>
+                  <th scope="col" class="col-weekend">週六</th>
+                  <th scope="col" class="col-weekend">週日</th>
+                </tr>
+              </thead>
+              <tbody id="calendar-body"></tbody>
+            </table>
+          </div>
+
+          <div class="calendar-legend" id="calendar-legend">
+            <span class="legend-item">
+              <span class="legend-swatch swatch-today" aria-hidden="true"></span>
+              今天
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-trained" aria-hidden="true"></span>
+              已完成訓練
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-week" aria-hidden="true"></span>
+              本週計算區間（週一～週日）
+            </span>
+          </div>
+        </section>
+
+        <!-- Required sentence directly below the calendar table -->
+        <section class="surface sentence-banner" id="weekly-sentence-banner" aria-live="polite" aria-label="本週訓練天數顯示">
+          <p class="weekly-sentence" id="weekly-sentence-text">
+            今天是這週訓練的第
+            <span class="blank-slot" id="weekly-count-value" aria-label="本週訓練天數">0</span>
+            天
+          </p>
+          <p class="sentence-hint" id="weekly-sentence-hint">點擊上方日曆或右側計算工具打卡，結果會即時更新於空格中</p>
+        </section>
+      </div>
+
+      <!-- Secondary Column: Weekly Training Day Counter Tool (Mon-Sun, resets Mon 00:00) -->
+      <aside class="surface tracker-card" id="weekly-tracker-section" aria-labelledby="tracker-heading">
+        <div class="tracker-head">
+          <div>
+            <h2 id="tracker-heading">一週訓練天數計算工具</h2>
+            <p class="tracker-range" id="week-range-label">週一 ～ 週日</p>
+          </div>
+          <div class="tracker-ratio" aria-label="本週進度比例">
+            <span id="tracker-count-big">0</span><small>/ 7 天</small>
+          </div>
+        </div>
+
+        <button type="button" class="primary-checkin-btn" id="btn-toggle-today">
+          <span class="btn-icon-circle" id="btn-today-icon" aria-hidden="true">＋</span>
+          <span id="btn-today-label">今日訓練打卡</span>
+        </button>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span id="tracker-status-msg">本週尚未打卡，從今天開始吧！</span>
+            <span class="progress-pct" id="tracker-pct">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="tracker-progressbar">
+            <div class="progress-fill" id="tracker-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="week-days-block">
+          <div class="block-label-row">
+            <span class="block-label">選擇本週訓練日（週一至週日）</span>
+            <button type="button" class="reset-link-btn" id="btn-reset-week">歸零重算</button>
+          </div>
+          <div class="week-days-grid" id="week-days-grid" role="group" aria-label="本週七天訓練打卡"></div>
+        </div>
+
+        <div class="reset-info-box" aria-live="off">
+          <div class="reset-info-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            <span>每週一凌晨 12:00（00:00）自動重新計算</span>
+          </div>
+          <p class="reset-countdown" id="reset-countdown-text">距離下次歸零重算：計算中…</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      <strong class="footer-brand"><span class="wm-m">m</span><span class="wm-fit">Fit</span></strong>
+      · 淺粉與淺藍日常健身管理 · 紀錄保存於你的瀏覽器中
+    </p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=5"></script>
+</body>
+</html>
