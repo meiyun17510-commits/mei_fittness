@@ -391,9 +391,45 @@
       milestones: {}, // { [milestoneId]: reachedIdx }
       currentWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": "50" } — auto-cleared daily
       lastWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": 50 } — preserved as previous reference
-      exerciseLogs: {}, // { [exerciseName]: { weights: [50, 55], lastDate: "2027-01-01" } }
+      preTodayLastWeights: {}, // { "${sessionId}-${exIdx}-${setIdx}": number | null } — snapshot before today's commit
+      exerciseLogs: {}, // { [exerciseName]: { entries: [{ date, sessionId, weights: [] }] } }
       committedSnapshots: {}, // { "${sessionId}-${exIdx}-${setIdx}": 50 }
     };
+  }
+
+  function normalizeExerciseLogs(rawLogs) {
+    const normalized = {};
+    if (!rawLogs || typeof rawLogs !== 'object') return normalized;
+    Object.entries(rawLogs).forEach(([name, log]) => {
+      if (!log || typeof log !== 'object') return;
+      if (Array.isArray(log.entries)) {
+        const cleanEntries = log.entries
+          .filter((e) => e && Array.isArray(e.weights) && e.weights.length > 0)
+          .map((e) => ({
+            date: typeof e.date === 'string' ? e.date : '',
+            sessionId: e.sessionId || null,
+            weights: e.weights.map(parseValidWeight).filter((w) => w !== null),
+          }))
+          .filter((e) => e.weights.length > 0);
+        if (cleanEntries.length > 0) {
+          normalized[name] = { entries: cleanEntries };
+        }
+      } else if (Array.isArray(log.weights)) {
+        const cleanWeights = log.weights.map(parseValidWeight).filter((w) => w !== null);
+        if (cleanWeights.length > 0) {
+          normalized[name] = {
+            entries: [
+              {
+                date: typeof log.lastDate === 'string' ? log.lastDate : '',
+                sessionId: null,
+                weights: cleanWeights,
+              },
+            ],
+          };
+        }
+      }
+    });
+    return normalized;
   }
 
   function loadPlansProgress(now = new Date()) {
@@ -412,7 +448,8 @@
         // Automatically clear daily workout inputs on every new calendar day
         currentWeights: !isNewDay && parsed && typeof parsed.currentWeights === 'object' && parsed.currentWeights ? parsed.currentWeights : {},
         lastWeights: parsed && typeof parsed.lastWeights === 'object' && parsed.lastWeights ? parsed.lastWeights : base.lastWeights,
-        exerciseLogs: parsed && typeof parsed.exerciseLogs === 'object' && parsed.exerciseLogs ? parsed.exerciseLogs : base.exerciseLogs,
+        preTodayLastWeights: !isNewDay && parsed && typeof parsed.preTodayLastWeights === 'object' && parsed.preTodayLastWeights ? parsed.preTodayLastWeights : {},
+        exerciseLogs: normalizeExerciseLogs(parsed && parsed.exerciseLogs),
         committedSnapshots: !isNewDay && parsed && typeof parsed.committedSnapshots === 'object' && parsed.committedSnapshots ? parsed.committedSnapshots : {},
       };
 
@@ -588,8 +625,8 @@
   }
 
   // ==================== WEIGHT RECORDS & COMPLETION HELPERS ====================
-  function commitSessionWeightsToHistory(session) {
-    const todayStr = formatDateKey(new Date());
+  function commitSessionWeightsToHistory(session, now = new Date()) {
+    const todayStr = formatDateKey(now);
     let committedAny = false;
 
     session.exercises.forEach((ex, exIdx) => {
@@ -598,21 +635,32 @@
         const slotKey = `${session.id}-${exIdx}-${sIdx}`;
         const parsed = parseValidWeight(plansProgress.currentWeights[slotKey]);
         if (parsed !== null) {
-          plansProgress.lastWeights[slotKey] = parsed;
-          if (plansProgress.committedSnapshots[slotKey] !== parsed) {
-            validWeights.push(parsed);
-            plansProgress.committedSnapshots[slotKey] = parsed;
+          if (!Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
+            const prev = plansProgress.lastWeights[slotKey];
+            plansProgress.preTodayLastWeights[slotKey] =
+              prev !== undefined && prev !== null && prev !== '' ? prev : null;
           }
+          plansProgress.lastWeights[slotKey] = parsed;
+          plansProgress.committedSnapshots[slotKey] = parsed;
+          validWeights.push(parsed);
           committedAny = true;
         }
       }
 
       if (validWeights.length > 0) {
-        if (!plansProgress.exerciseLogs[ex.name]) {
-          plansProgress.exerciseLogs[ex.name] = { weights: [], lastDate: todayStr };
+        if (!plansProgress.exerciseLogs[ex.name] || !Array.isArray(plansProgress.exerciseLogs[ex.name].entries)) {
+          plansProgress.exerciseLogs[ex.name] = { entries: [] };
         }
-        plansProgress.exerciseLogs[ex.name].weights.push(...validWeights);
-        plansProgress.exerciseLogs[ex.name].lastDate = todayStr;
+        const entries = plansProgress.exerciseLogs[ex.name].entries;
+        const existingIdx = entries.findIndex(
+          (entry) => entry.date === todayStr && entry.sessionId === session.id
+        );
+        const newEntry = { date: todayStr, sessionId: session.id, weights: validWeights };
+        if (existingIdx >= 0) {
+          entries[existingIdx] = newEntry;
+        } else {
+          entries.push(newEntry);
+        }
       }
     });
 
@@ -622,18 +670,79 @@
     return committedAny;
   }
 
+  function removeTodayRecordsOnly(now = new Date()) {
+    const todayStr = formatDateKey(now);
+    let removedAny = false;
+
+    Object.keys(plansProgress.exerciseLogs || {}).forEach((name) => {
+      const log = plansProgress.exerciseLogs[name];
+      if (!log || !Array.isArray(log.entries)) return;
+      const beforeLen = log.entries.length;
+      const kept = log.entries.filter((entry) => entry.date !== todayStr);
+      if (kept.length !== beforeLen) {
+        removedAny = true;
+      }
+      if (kept.length === 0) {
+        delete plansProgress.exerciseLogs[name];
+      } else {
+        log.entries = kept;
+      }
+    });
+
+    return removedAny;
+  }
+
+  function cancelTodayHomeCheckin(now = new Date()) {
+    ensureCurrentWeekUpToDate(now);
+    const todayKey = formatDateKey(now);
+    let canceled = false;
+
+    if (state.weeklyTrained.includes(todayKey)) {
+      state.weeklyTrained = state.weeklyTrained.filter((k) => k !== todayKey);
+      canceled = true;
+    }
+    if (state.historyTrained[todayKey]) {
+      delete state.historyTrained[todayKey];
+      canceled = true;
+    }
+    if (canceled) {
+      saveState(state);
+    }
+    return canceled;
+  }
+
   function resetSessionRound(session, silent = false) {
+    const now = new Date();
+    ensureCurrentWeekUpToDate(now);
+
+    // 1. Clear current session weight inputs and restore pre-today lastWeights snapshot
     session.exercises.forEach((ex, exIdx) => {
       for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
         const slotKey = `${session.id}-${exIdx}-${sIdx}`;
         delete plansProgress.currentWeights[slotKey];
         delete plansProgress.committedSnapshots[slotKey];
+        if (Object.prototype.hasOwnProperty.call(plansProgress.preTodayLastWeights, slotKey)) {
+          const prevVal = plansProgress.preTodayLastWeights[slotKey];
+          if (prevVal === null || prevVal === undefined) {
+            delete plansProgress.lastWeights[slotKey];
+          } else {
+            plansProgress.lastWeights[slotKey] = prevVal;
+          }
+          delete plansProgress.preTodayLastWeights[slotKey];
+        }
       }
     });
+
+    // 2. Delete ONLY today's entries in「紀錄」(preserving all previous days' data)
+    removeTodayRecordsOnly(now);
     savePlansProgress();
-    renderPlansTab();
+
+    // 3. Cancel today's check-in on「主頁」
+    cancelTodayHomeCheckin(now);
+
+    renderAll(now);
     if (!silent) {
-      showToast(`已清空【${session.code}】本輪重量輸入，準備下次訓練`);
+      showToast(`已清空【${session.code}】本輪重量，並移除今日紀錄與主頁今日打卡`);
     }
   }
 
@@ -651,7 +760,8 @@
 
   function completeSession(session) {
     const now = new Date();
-    commitSessionWeightsToHistory(session);
+    ensureCurrentWeekUpToDate(now);
+    commitSessionWeightsToHistory(session, now);
     syncTodayHomeCheckin(now);
     renderAll(now);
     openCompletionModal(session);
@@ -875,12 +985,15 @@
     }
 
     Object.entries(plansProgress.exerciseLogs || {}).forEach(([name, log]) => {
-      if (!log || !Array.isArray(log.weights)) return;
-      log.weights.forEach((w) => {
-        const parsed = parseValidWeight(w);
-        if (parsed !== null) {
-          addSample(name, parsed, log.lastDate || '');
-        }
+      if (!log || !Array.isArray(log.entries)) return;
+      log.entries.forEach((entry) => {
+        if (!entry || !Array.isArray(entry.weights)) return;
+        entry.weights.forEach((w) => {
+          const parsed = parseValidWeight(w);
+          if (parsed !== null) {
+            addSample(name, parsed, entry.date || '');
+          }
+        });
       });
     });
 
@@ -1458,6 +1571,7 @@
     if (plansProgress.lastActiveDate !== currentDateKey) {
       plansProgress.lastActiveDate = currentDateKey;
       plansProgress.currentWeights = {};
+      plansProgress.preTodayLastWeights = {};
       plansProgress.committedSnapshots = {};
       savePlansProgress();
       changed = true;
@@ -1522,6 +1636,7 @@
       Object.keys(plansProgress.currentWeights || {}).length > 0;
     plansProgress.exerciseLogs = {};
     plansProgress.lastWeights = {};
+    plansProgress.preTodayLastWeights = {};
     plansProgress.currentWeights = {};
     plansProgress.committedSnapshots = {};
     savePlansProgress();
