@@ -467,8 +467,6 @@
   const planDaysListEl = document.getElementById('plan-days-list');
   const milestonesHeadingEl = document.getElementById('milestones-heading');
   const milestonesGridEl = document.getElementById('milestones-grid');
-  const btnPlanSyncCheckinEl = document.getElementById('btn-plan-sync-checkin');
-  const btnPlanSyncTextEl = document.getElementById('btn-plan-sync-text');
 
   const recordsContentEl = document.getElementById('records-content');
   const recordsTotalExercisesEl = document.getElementById('records-total-exercises');
@@ -610,9 +608,7 @@
   }
 
   function resetSessionRound(session, silent = false) {
-    commitSessionWeightsToHistory(session);
     session.exercises.forEach((ex, exIdx) => {
-      delete plansProgress.checked[`${session.id}-${exIdx}`];
       for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
         const slotKey = `${session.id}-${exIdx}-${sIdx}`;
         delete plansProgress.currentWeights[slotKey];
@@ -622,13 +618,33 @@
     savePlansProgress();
     renderPlansTab();
     if (!silent) {
-      showToast(`已保存【${session.code}】重量至上次紀錄並清空本輪`);
+      showToast(`已清空【${session.code}】本輪重量輸入，準備下次訓練`);
     }
+  }
+
+  function syncTodayHomeCheckin(now) {
+    ensureCurrentWeekUpToDate(now);
+    const todayKey = formatDateKey(now);
+    if (!state.weeklyTrained.includes(todayKey)) {
+      state.weeklyTrained = [...state.weeklyTrained, todayKey].sort();
+      state.historyTrained[todayKey] = true;
+      saveState(state);
+      return true;
+    }
+    return false;
+  }
+
+  function completeSession(session) {
+    const now = new Date();
+    commitSessionWeightsToHistory(session);
+    syncTodayHomeCheckin(now);
+    renderAll(now);
+    openCompletionModal(session);
   }
 
   function openCompletionModal(session) {
     lastCompletedSession = session;
-    completionModalDescEl.textContent = `已完成【${session.code}】${session.title} 整份課表，已為你保存本次訓練重量紀錄！`;
+    completionModalDescEl.textContent = `已完成【${session.code}】${session.title}，已同步今日主頁打卡並將訓練重量記錄至「紀錄」分頁！`;
     completionModalEl.hidden = false;
     btnModalConfirmEl.focus();
   }
@@ -638,8 +654,7 @@
   }
 
   /**
-   * Computes aggregated min/max weight records across all performed exercises
-   * (combining committed workout history and any uncommitted in-progress session weights).
+   * Computes aggregated min/max weight records across all exercises recorded via「完成課表」.
    */
   function computeExerciseWeightRecords() {
     const map = new Map();
@@ -665,7 +680,6 @@
       }
     }
 
-    // 1. Committed historical logs
     Object.entries(plansProgress.exerciseLogs || {}).forEach(([name, log]) => {
       if (!log || !Array.isArray(log.weights)) return;
       log.weights.forEach((w) => {
@@ -673,22 +687,6 @@
         if (parsed !== null) {
           addSample(name, parsed, log.lastDate || '');
         }
-      });
-    });
-
-    // 2. Uncommitted in-progress weights (so entering weights reflects immediately without double-counting)
-    const todayStr = formatDateKey(new Date());
-    Object.values(WORKOUT_PLANS).forEach((plan) => {
-      plan.sessions.forEach((session) => {
-        session.exercises.forEach((ex, exIdx) => {
-          for (let sIdx = 0; sIdx < ex.setCount; sIdx += 1) {
-            const slotKey = `${session.id}-${exIdx}-${sIdx}`;
-            const parsed = parseValidWeight(plansProgress.currentWeights[slotKey]);
-            if (parsed !== null && plansProgress.committedSnapshots[slotKey] !== parsed) {
-              addSample(ex.name, parsed, todayStr);
-            }
-          }
-        });
       });
     });
 
@@ -816,12 +814,6 @@
     btnTodayIconEl.textContent = trainedToday ? '✓' : '＋';
     btnTodayLabelEl.textContent = trainedToday ? '今日已完成訓練（點擊取消）' : '今日訓練打卡';
 
-    // Sync plan detail check-in button
-    btnPlanSyncCheckinEl.classList.toggle('is-done', trainedToday);
-    btnPlanSyncTextEl.textContent = trainedToday
-      ? '今日已完成主頁訓練打卡 ✓'
-      : '今日已完成訓練・同步主頁打卡';
-
     // Render 7-day Monday-Sunday pills
     weekDaysGridEl.innerHTML = '';
     weekDates.forEach((d, idx) => {
@@ -875,8 +867,7 @@
 
     bar.innerHTML = `
       <div class="converter-label-group">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-        <span>公斤 ⇄ 磅 單位轉換</span>
+        <span>單位換算</span>
       </div>
       <div class="converter-controls">
         <label class="conv-field">
@@ -995,10 +986,6 @@
     const card = document.createElement('article');
     card.className = 'surface session-card';
 
-    const doneCount = session.exercises.filter((_, i) => {
-      return Boolean(plansProgress.checked[`${session.id}-${i}`]);
-    }).length;
-
     const head = document.createElement('div');
     head.className = 'session-head';
 
@@ -1009,58 +996,15 @@
       <h3 class="session-title">${session.title}</h3>
     `;
 
-    const actions = document.createElement('div');
-    actions.className = 'session-actions';
-
-    const progressPill = document.createElement('span');
-    progressPill.className = 'session-progress-pill';
-    progressPill.textContent = `${doneCount} / ${session.exercises.length} 完成`;
-
-    const resetSessionBtn = document.createElement('button');
-    resetSessionBtn.type = 'button';
-    resetSessionBtn.className = 'reset-link-btn';
-    resetSessionBtn.textContent = '儲存並重設本輪';
-    resetSessionBtn.addEventListener('click', () => resetSessionRound(session));
-
-    actions.append(progressPill, resetSessionBtn);
-    head.append(titleWrap, actions);
+    // Place kg <-> lb converter in the top-right of each session content box
+    head.append(titleWrap, createUnitConverterBar());
 
     const ul = document.createElement('ul');
     ul.className = 'exercise-list';
 
     session.exercises.forEach((ex, idx) => {
-      const key = `${session.id}-${idx}`;
-      const isDone = Boolean(plansProgress.checked[key]);
-
       const li = document.createElement('li');
-      li.className = `exercise-row${isDone ? ' is-done' : ''}`;
-
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'ex-check-btn';
-      checkBtn.setAttribute('aria-pressed', String(isDone));
-      checkBtn.setAttribute('aria-label', `${ex.name}，${isDone ? '已完成' : '未完成'}`);
-      checkBtn.innerHTML = isDone
-        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
-        : '';
-      checkBtn.addEventListener('click', () => {
-        const wasAllDone = session.exercises.every((_, i) => Boolean(plansProgress.checked[`${session.id}-${i}`]));
-        if (plansProgress.checked[key]) {
-          delete plansProgress.checked[key];
-        } else {
-          plansProgress.checked[key] = true;
-        }
-        savePlansProgress();
-
-        const isNowAllDone = session.exercises.every((_, i) => Boolean(plansProgress.checked[`${session.id}-${i}`]));
-        if (!wasAllDone && isNowAllDone) {
-          commitSessionWeightsToHistory(session);
-          renderPlansTab();
-          openCompletionModal(session);
-        } else {
-          renderPlansTab();
-        }
-      });
+      li.className = 'exercise-row';
 
       const body = document.createElement('div');
       body.className = 'ex-body';
@@ -1142,12 +1086,31 @@
       }
 
       body.appendChild(setsGrid);
-      li.append(checkBtn, body);
+      li.append(body);
       ul.appendChild(li);
     });
 
-    // Place kg <-> lb converter ONLY right above the 1st exercise item
-    card.append(head, createUnitConverterBar(), ul);
+    // Footer below the last exercise item: "完成課表" button + clear round button
+    const footer = document.createElement('div');
+    footer.className = 'session-footer';
+
+    const completeBtn = document.createElement('button');
+    completeBtn.type = 'button';
+    completeBtn.id = 'btn-complete-session';
+    completeBtn.className = 'complete-session-btn';
+    completeBtn.textContent = '完成課表';
+    completeBtn.addEventListener('click', () => completeSession(session));
+
+    const clearRoundBtn = document.createElement('button');
+    clearRoundBtn.type = 'button';
+    clearRoundBtn.id = 'btn-clear-round';
+    clearRoundBtn.className = 'clear-round-btn';
+    clearRoundBtn.textContent = '清空本輪重量';
+    clearRoundBtn.addEventListener('click', () => resetSessionRound(session));
+
+    footer.append(completeBtn, clearRoundBtn);
+
+    card.append(head, ul, footer);
     planDaysListEl.appendChild(card);
 
     // Render progressive overload milestones
@@ -1216,7 +1179,7 @@
       recordsContentEl.innerHTML = `
         <section class="surface records-empty-card">
           <h3>目前尚無訓練重量紀錄</h3>
-          <p>前往「課表」分頁，在任一課表項目的組數空格中輸入訓練重量（kg），系統就會自動整理每個動作的最輕重量與最重重量。</p>
+          <p>前往「課表」分頁輸入各組訓練重量（kg）並點擊下方「完成課表」，系統就會自動整理每個動作的最輕重量與最重重量。</p>
           <button type="button" class="sync-checkin-btn" id="btn-go-plans-from-records">前往課表開始紀錄 →</button>
         </section>
       `;
@@ -1362,17 +1325,6 @@
     activePlanId = null;
     renderPlansTab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  btnPlanSyncCheckinEl.addEventListener('click', () => {
-    const now = new Date();
-    const todayKey = formatDateKey(now);
-    ensureCurrentWeekUpToDate(now);
-    if (state.weeklyTrained.includes(todayKey)) {
-      showToast('今天已經在主頁完成訓練打卡囉！');
-      return;
-    }
-    toggleTrainingDate(todayKey, `今天 ${formatSlashMD(now)}`);
   });
 
   btnCloseModalEl.addEventListener('click', closeCompletionModal);

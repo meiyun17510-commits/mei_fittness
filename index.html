@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <header class="topbar">
@@ -217,11 +217,6 @@
             <h2 id="plan-detail-title">3 天重訓計畫</h2>
             <div class="plan-rules" id="plan-detail-rules"></div>
           </div>
-          <div class="plan-hero-actions">
-            <button type="button" class="sync-checkin-btn" id="btn-plan-sync-checkin">
-              <span id="btn-plan-sync-text">今日已完成訓練・同步主頁打卡</span>
-            </button>
-          </div>
         </div>
 
         <div class="plan-day-filter" id="plan-day-filter" role="tablist" aria-label="選擇訓練日"></div>
@@ -245,7 +240,7 @@
       <section class="intro-head records-intro-row" aria-labelledby="records-heading">
         <div>
           <h2 id="records-heading" class="section-page-title">訓練重量紀錄</h2>
-          <p class="intro-subtitle">自動整理執行過的課表項目，查看每個動作做過的最輕重量與最重重量（kg）。</p>
+          <p class="intro-subtitle">自動整理完成課表後記錄的訓練項目，查看每個動作做過的最輕重量與最重重量（kg）。</p>
         </div>
         <div class="records-summary-pills" id="records-summary-pills">
           <span class="record-stat-pill pill-blue-soft">已紀錄 <strong id="records-total-exercises">0</strong> 項動作</span>
@@ -272,16 +267,16 @@
         <img src="mfit-icon.png" alt="" width="56" height="56" />
       </div>
       <h2 id="completion-modal-title" class="modal-title">今天你努力完成了！很棒！</h2>
-      <p class="modal-desc" id="completion-modal-desc">整份課表已全數完成，本次訓練重量已同步保存至「上次紀錄」與「紀錄」分頁。</p>
+      <p class="modal-desc" id="completion-modal-desc">已同步今日主頁打卡，並將本次訓練重量記錄至「上次紀錄」與「紀錄」分頁。</p>
       <div class="modal-actions">
         <button type="button" class="primary-checkin-btn modal-primary-btn" id="btn-modal-confirm">太棒了！收下鼓勵</button>
-        <button type="button" class="modal-secondary-btn" id="btn-modal-next-round">清空本輪勾選・準備下次訓練</button>
+        <button type="button" class="modal-secondary-btn" id="btn-modal-next-round">清空本輪重量・準備下次訓練</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
