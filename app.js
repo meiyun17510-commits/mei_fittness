@@ -621,8 +621,7 @@
   let activeTab = 'home'; // 'home' | 'plans' | 'records'
   let activePlanId = null; // null (picker view) | 'plan23' | 'plan4'
   let activeSessionId = null;
-  let converterKgValue = '';
-  let converterLbValue = '';
+  const exerciseConverters = {}; // { [rowKey]: { kg: string, lb: string } }
 
   // ==================== DOM REFERENCES ====================
   const topbarDateEl = document.getElementById('topbar-date-text');
@@ -1411,11 +1410,19 @@
   }
 
   // ==================== KG <-> LB UNIT CONVERTER COMPONENT ====================
-  function createUnitConverterBar() {
+  function createUnitConverterBar(rowKey, exerciseName = '') {
+    if (!exerciseConverters[rowKey]) {
+      exerciseConverters[rowKey] = { kg: '', lb: '' };
+    }
+    const convState = exerciseConverters[rowKey];
+
     const bar = document.createElement('div');
-    bar.className = 'unit-converter-bar';
-    bar.id = 'unit-converter-bar';
-    bar.setAttribute('aria-label', '公斤與磅數單位轉換工具');
+    bar.className = 'unit-converter-bar ex-converter-bar';
+    bar.dataset.converterRow = rowKey;
+    bar.setAttribute(
+      'aria-label',
+      exerciseName ? `${exerciseName} 公斤與磅數單位轉換器` : '公斤與磅數單位轉換工具'
+    );
 
     bar.innerHTML = `
       <div class="converter-label-group">
@@ -1423,52 +1430,52 @@
       </div>
       <div class="converter-controls">
         <label class="conv-field">
-          <input type="number" inputmode="decimal" step="0.5" min="0" id="conv-kg-input" placeholder="0" aria-label="公斤數值" />
+          <input type="number" inputmode="decimal" step="0.5" min="0" class="conv-kg-input" placeholder="0" aria-label="${exerciseName ? `${exerciseName} 公斤數值` : '公斤數值'}" />
           <span class="conv-unit">kg</span>
         </label>
         <span class="conv-swap-icon" aria-hidden="true">⇄</span>
         <label class="conv-field">
-          <input type="number" inputmode="decimal" step="0.5" min="0" id="conv-lb-input" placeholder="0" aria-label="磅數數值" />
+          <input type="number" inputmode="decimal" step="0.5" min="0" class="conv-lb-input" placeholder="0" aria-label="${exerciseName ? `${exerciseName} 磅數數值` : '磅數數值'}" />
           <span class="conv-unit">lb</span>
         </label>
-        <button type="button" class="conv-clear-btn" id="conv-clear-btn">清除</button>
+        <button type="button" class="conv-clear-btn">清除</button>
       </div>
     `;
 
-    const kgInput = bar.querySelector('#conv-kg-input');
-    const lbInput = bar.querySelector('#conv-lb-input');
-    const clearBtn = bar.querySelector('#conv-clear-btn');
+    const kgInput = bar.querySelector('.conv-kg-input');
+    const lbInput = bar.querySelector('.conv-lb-input');
+    const clearBtn = bar.querySelector('.conv-clear-btn');
 
-    kgInput.value = converterKgValue;
-    lbInput.value = converterLbValue;
+    kgInput.value = convState.kg;
+    lbInput.value = convState.lb;
 
     kgInput.addEventListener('input', () => {
-      converterKgValue = kgInput.value;
+      convState.kg = kgInput.value;
       const val = parseValidWeight(kgInput.value);
       if (val === null) {
-        converterLbValue = '';
+        convState.lb = '';
         lbInput.value = '';
       } else {
-        converterLbValue = formatWeightNumber(val * KG_TO_LB);
-        lbInput.value = converterLbValue;
+        convState.lb = formatWeightNumber(val * KG_TO_LB);
+        lbInput.value = convState.lb;
       }
     });
 
     lbInput.addEventListener('input', () => {
-      converterLbValue = lbInput.value;
+      convState.lb = lbInput.value;
       const val = parseValidWeight(lbInput.value);
       if (val === null) {
-        converterKgValue = '';
+        convState.kg = '';
         kgInput.value = '';
       } else {
-        converterKgValue = formatWeightNumber(val / KG_TO_LB);
-        kgInput.value = converterKgValue;
+        convState.kg = formatWeightNumber(val / KG_TO_LB);
+        kgInput.value = convState.kg;
       }
     });
 
     clearBtn.addEventListener('click', () => {
-      converterKgValue = '';
-      converterLbValue = '';
+      convState.kg = '';
+      convState.lb = '';
       kgInput.value = '';
       lbInput.value = '';
     });
@@ -1604,13 +1611,15 @@
       <h3 class="session-title">${session.title}</h3>
     `;
 
-    // Place kg <-> lb converter in the top-right of each session content box
-    head.append(titleWrap, createUnitConverterBar());
+    head.append(titleWrap);
 
     const ul = document.createElement('ul');
     ul.className = 'exercise-list';
 
     session.exercises.forEach((ex, idx) => {
+      const subItems = getExerciseSubItems(ex, session.id, idx);
+      const hasKgUnit = subItems.some((sub) => sub.unit === 'kg');
+
       const li = document.createElement('li');
       li.className = 'exercise-row';
 
@@ -1635,11 +1644,19 @@
         nameGroup.appendChild(coreTag);
       }
 
+      const topRight = document.createElement('div');
+      topRight.className = 'ex-top-right';
+
+      if (hasKgUnit) {
+        topRight.appendChild(createUnitConverterBar(`${session.id}-${idx}`, ex.name));
+      }
+
       const setsBadge = document.createElement('span');
       setsBadge.className = 'ex-prescription';
       setsBadge.textContent = ex.sets;
+      topRight.appendChild(setsBadge);
 
-      top.append(nameGroup, setsBadge);
+      top.append(nameGroup, topRight);
       body.appendChild(top);
 
       if (ex.note) {
@@ -1714,7 +1731,6 @@
         return setsGrid;
       }
 
-      const subItems = getExerciseSubItems(ex, session.id, idx);
       if (subItems.length > 1) {
         const subWrap = document.createElement('div');
         subWrap.className = 'sub-exercises-wrap';

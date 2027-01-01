@@ -1453,7 +1453,55 @@ input {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.ex-top-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-left: auto;
+}
+
+.ex-converter-bar {
+  padding: 4px 8px;
+  border-radius: 11px;
+  gap: 6px;
+}
+
+.ex-converter-bar .converter-label-group {
+  font-size: 0.72rem;
+}
+
+.ex-converter-bar .converter-controls {
+  gap: 5px;
+}
+
+.ex-converter-bar .conv-field {
+  padding: 2px 6px;
+  border-radius: 8px;
+  gap: 3px;
+}
+
+.ex-converter-bar .conv-field input {
+  width: 44px;
+  font-size: 0.82rem;
+}
+
+.ex-converter-bar .conv-unit {
+  font-size: 0.7rem;
+}
+
+.ex-converter-bar .conv-swap-icon {
+  font-size: 0.8rem;
+}
+
+.ex-converter-bar .conv-clear-btn {
+  padding: 3px 7px;
+  border-radius: 7px;
+  font-size: 0.7rem;
 }
 
 .ex-name-group {
@@ -2283,7 +2331,7 @@ body.is-intro-active {
   filter: blur(18px);
   opacity: 0;
   transform: scale(0.6);
-  animation: introGlowBloom 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+  animation: introGlowBloom 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.24s forwards;
 }
 
 .intro-splash-wordmark {
@@ -2298,7 +2346,7 @@ body.is-intro-active {
   line-height: 1;
   letter-spacing: -0.02em;
   user-select: none;
-  animation: introMergedPop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) 0.72s both;
+  animation: introMergedPop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) 1.34s both;
 }
 
 .intro-part {
@@ -2313,7 +2361,7 @@ body.is-intro-active {
   filter:
     drop-shadow(0 6px 0 rgba(229, 121, 160, 0.32))
     drop-shadow(0 16px 26px rgba(229, 121, 160, 0.36));
-  animation: introBounceLeft 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: introBounceLeft 1.38s forwards;
 }
 
 .intro-part-fit {
@@ -2321,7 +2369,7 @@ body.is-intro-active {
   filter:
     drop-shadow(0 6px 0 rgba(99, 174, 233, 0.3))
     drop-shadow(0 16px 26px rgba(99, 174, 233, 0.36));
-  animation: introBounceRight 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: introBounceRight 1.38s forwards;
 }
 
 .intro-splash-sparkles {
@@ -2345,7 +2393,7 @@ body.is-intro-active {
   left: 16%;
   background: var(--pink-300);
   box-shadow: 0 0 12px rgba(242, 159, 187, 0.8);
-  animation: introSparkPop 0.65s ease-out 0.7s forwards;
+  animation: introSparkPop 0.65s ease-out 1.3s forwards;
 }
 
 .intro-spark.s2 {
@@ -2355,7 +2403,7 @@ body.is-intro-active {
   height: 16px;
   background: var(--blue-300);
   box-shadow: 0 0 12px rgba(139, 197, 245, 0.85);
-  animation: introSparkPop 0.65s ease-out 0.74s forwards;
+  animation: introSparkPop 0.65s ease-out 1.35s forwards;
 }
 
 .intro-spark.s3 {
@@ -2364,7 +2412,7 @@ body.is-intro-active {
   width: 11px;
   height: 11px;
   background: var(--blue-400);
-  animation: introSparkPop 0.65s ease-out 0.78s forwards;
+  animation: introSparkPop 0.65s ease-out 1.4s forwards;
 }
 
 .intro-spark.s4 {
@@ -2373,29 +2421,41 @@ body.is-intro-active {
   width: 12px;
   height: 12px;
   background: var(--pink-400);
-  animation: introSparkPop 0.65s ease-out 0.82s forwards;
+  animation: introSparkPop 0.65s ease-out 1.45s forwards;
 }
 
+/* 3 distinct playful hops from left into center merge */
 @keyframes introBounceLeft {
   0% {
     opacity: 0;
-    transform: translate3d(-48vw, -24px, 0) scale(0.76, 1.16) rotate(-14deg);
+    transform: translate3d(-48vw, 4px, 0) scale(1.06, 0.92) rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  12% {
+  15% {
     opacity: 1;
+    transform: translate3d(-37vw, -58px, 0) scale(0.9, 1.14) rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
   }
-  28% {
+  30% {
     opacity: 1;
-    transform: translate3d(-24vw, 14px, 0) scale(1.12, 0.86) rotate(-6deg);
+    transform: translate3d(-27vw, 8px, 0) scale(1.16, 0.82) rotate(-3deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  48% {
-    transform: translate3d(-11vw, -30px, 0) scale(0.92, 1.12) rotate(6deg);
+  46% {
+    transform: translate3d(-18vw, -50px, 0) scale(0.91, 1.12) rotate(7deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
   }
-  68% {
-    transform: translate3d(5px, 6px, 0) scale(1.12, 0.88) rotate(3deg);
+  62% {
+    transform: translate3d(-10vw, 6px, 0) scale(1.14, 0.84) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  84% {
-    transform: translate3d(-3px, -10px, 0) scale(0.96, 1.05) rotate(-2deg);
+  78% {
+    transform: translate3d(-3.5vw, -38px, 0) scale(0.93, 1.1) rotate(-5deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+  }
+  92% {
+    transform: translate3d(3px, 5px, 0) scale(1.1, 0.88) rotate(2deg);
+    animation-timing-function: ease-out;
   }
   100% {
     opacity: 1;
@@ -2403,26 +2463,38 @@ body.is-intro-active {
   }
 }
 
+/* 3 distinct playful hops from right into center merge */
 @keyframes introBounceRight {
   0% {
     opacity: 0;
-    transform: translate3d(48vw, -24px, 0) scale(0.76, 1.16) rotate(14deg);
+    transform: translate3d(48vw, 4px, 0) scale(1.06, 0.92) rotate(10deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  12% {
+  15% {
     opacity: 1;
+    transform: translate3d(37vw, -58px, 0) scale(0.9, 1.14) rotate(10deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
   }
-  28% {
+  30% {
     opacity: 1;
-    transform: translate3d(24vw, 14px, 0) scale(1.12, 0.86) rotate(6deg);
+    transform: translate3d(27vw, 8px, 0) scale(1.16, 0.82) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  48% {
-    transform: translate3d(11vw, -30px, 0) scale(0.92, 1.12) rotate(-6deg);
+  46% {
+    transform: translate3d(18vw, -50px, 0) scale(0.91, 1.12) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
   }
-  68% {
-    transform: translate3d(-5px, 6px, 0) scale(1.12, 0.88) rotate(-3deg);
+  62% {
+    transform: translate3d(10vw, 6px, 0) scale(1.14, 0.84) rotate(-3deg);
+    animation-timing-function: cubic-bezier(0.22, 0.85, 0.36, 1);
   }
-  84% {
-    transform: translate3d(3px, -10px, 0) scale(0.96, 1.05) rotate(2deg);
+  78% {
+    transform: translate3d(3.5vw, -38px, 0) scale(0.93, 1.1) rotate(5deg);
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.35);
+  }
+  92% {
+    transform: translate3d(-3px, 5px, 0) scale(1.1, 0.88) rotate(-2deg);
+    animation-timing-function: ease-out;
   }
   100% {
     opacity: 1;
