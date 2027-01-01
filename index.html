@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body class="is-intro-active">
-  <!-- Intro Splash Animation: m bounces in from left, Fit from right, merge at center ~1s -->
+  <!-- Intro Splash Animation: m bounces in from left, Fit from right, merge at center ~3s -->
   <div class="intro-splash" id="intro-splash" role="presentation" aria-hidden="true">
     <div class="intro-splash-stage">
       <div class="intro-splash-glow" aria-hidden="true"></div>
@@ -33,12 +33,6 @@
     <div class="container topbar-inner">
       <a href="#home" class="brand" id="brand-home-link" aria-label="mFit 健身管理主頁">
         <img src="mfit-icon.png" alt="mFit 可愛胖胖體圖示" class="brand-icon" width="46" height="46" />
-        <div class="brand-copy">
-          <span class="brand-wordmark" aria-label="mFit">
-            <span class="wm-m">m</span><span class="wm-fit">Fit</span>
-          </span>
-          <span class="brand-tagline">輕盈日常健身管理</span>
-        </div>
       </a>
 
       <nav class="main-nav" aria-label="主導覽分頁" role="tablist">
@@ -173,26 +167,6 @@
 
     <!-- ==================== TAB 2: WORKOUT PLANS (課表) ==================== -->
     <div id="panel-plans" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-plans" hidden>
-      <!-- Workout Duration Timer (placed above workout plans) -->
-      <section class="surface workout-timer-section" id="workout-timer-section" aria-labelledby="workout-timer-heading">
-        <div class="workout-timer-info">
-          <div class="workout-timer-title-row">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
-            <h2 id="workout-timer-heading">訓練時間計時器</h2>
-            <span class="timer-status-badge" id="workout-timer-status">準備中</span>
-          </div>
-          <p class="workout-timer-sub">記錄整場訓練經過時間，完成課表時會同步顯示於鼓勵通知中</p>
-        </div>
-
-        <div class="workout-timer-right">
-          <div class="workout-timer-clock" id="workout-timer-display" aria-live="off">00:00:00</div>
-          <div class="workout-timer-controls">
-            <button type="button" class="timer-primary-btn" id="btn-workout-timer-toggle">開始計時</button>
-            <button type="button" class="timer-reset-btn" id="btn-workout-timer-reset">重設</button>
-          </div>
-        </div>
-      </section>
-
       <!-- Plan Selection View (2 buttons: 一週2-3練 & 一週4練) -->
       <section id="plans-picker-view" aria-labelledby="plans-heading">
         <div class="intro-head">
@@ -276,7 +250,7 @@
       <section class="intro-head records-intro-row" aria-labelledby="records-heading">
         <div>
           <h2 id="records-heading" class="section-page-title">訓練重量紀錄</h2>
-          <p class="intro-subtitle">自動整理完成課表後記錄的訓練項目，查看每個動作做過的最輕重量與最重重量（kg）。</p>
+          <p class="intro-subtitle">自動整理完成課表後記錄的訓練項目，查看每個動作的最輕／最重重量（kg）、秒數（s）或次數（下）。</p>
         </div>
         <div class="records-summary-pills" id="records-summary-pills">
           <span class="record-stat-pill pill-blue-soft">已紀錄 <strong id="records-total-exercises">0</strong> 項動作</span>
@@ -321,6 +295,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

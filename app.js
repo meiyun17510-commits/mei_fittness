@@ -95,9 +95,10 @@
               name: '斜身引體',
               sets: '3 組 × 8–10 下',
               setCount: 3,
+              unit: '下',
               note: '槓鈴置於胸高，身體傾斜 45 度拉向胸口',
             },
-            { name: '伏地挺身', sets: '3 組 × 10–12 下', setCount: 3 },
+            { name: '伏地挺身', sets: '3 組 × 10–12 下', setCount: 3, unit: '下' },
             { name: '滑輪臉拉', sets: '3 組 × 15 下', setCount: 3 },
             { name: '髖外展', sets: '3 組 × 20–25 下', setCount: 3 },
           ],
@@ -159,6 +160,7 @@
               name: '史密斯斜身引體',
               sets: '3 組 × 8–10 下',
               setCount: 3,
+              unit: '下',
               core: true,
               note: '槓鈴置於胸高，身體呈 45 度拉向胸口，肩胛夾緊',
             },
@@ -227,7 +229,7 @@
               setCount: 3,
               note: '胸貼靠墊，手肘貼身側往後拉，強化中下背厚度',
             },
-            { name: '伏地挺身', sets: '3 組 × 10–12 下', setCount: 3 },
+            { name: '伏地挺身', sets: '3 組 × 10–12 下', setCount: 3, unit: '下' },
             {
               name: '飛鳥 + 反向飛鳥',
               sets: '3 組 × 15 下',
@@ -431,12 +433,44 @@
     };
   }
 
+  function normalizeExerciseUnit(unit) {
+    if (unit === 's' || unit === '下') return unit;
+    return 'kg';
+  }
+
   function getExerciseUnit(ex) {
-    if (ex && ex.unit === 's') return 's';
+    if (ex && (ex.unit === 's' || ex.unit === '下' || ex.unit === 'kg')) return ex.unit;
+    if (ex && typeof ex.name === 'string' && (ex.name.includes('斜身引體') || ex.name.includes('伏地挺身'))) {
+      return '下';
+    }
     if (ex && typeof ex.sets === 'string' && /[×x]\s*[\d.–-]+\s*(秒|s)\b/i.test(ex.sets)) {
       return 's';
     }
     return 'kg';
+  }
+
+  function getCanonicalUnitForExerciseName(name, fallbackUnit = 'kg') {
+    if (typeof name === 'string') {
+      if (name.includes('斜身引體') || name.includes('伏地挺身')) {
+        return '下';
+      }
+      const plans = Object.values(WORKOUT_PLANS);
+      for (let p = 0; p < plans.length; p += 1) {
+        const sessions = plans[p].sessions || [];
+        for (let s = 0; s < sessions.length; s += 1) {
+          const exercises = sessions[s].exercises || [];
+          for (let e = 0; e < exercises.length; e += 1) {
+            const subItems = getExerciseSubItems(exercises[e], sessions[s].id, e);
+            for (let k = 0; k < subItems.length; k += 1) {
+              if (subItems[k].name === name) {
+                return normalizeExerciseUnit(subItems[k].unit);
+              }
+            }
+          }
+        }
+      }
+    }
+    return normalizeExerciseUnit(fallbackUnit);
   }
 
   function getExerciseSubItems(ex, sessionId, exIdx) {
@@ -487,7 +521,7 @@
           .map((e) => ({
             date: typeof e.date === 'string' ? e.date : '',
             sessionId: e.sessionId || null,
-            unit: e.unit === 's' ? 's' : 'kg',
+            unit: getCanonicalUnitForExerciseName(name, e.unit),
             weights: e.weights.map(parseValidWeight).filter((w) => w !== null),
           }))
           .filter((e) => e.weights.length > 0);
@@ -502,7 +536,7 @@
               {
                 date: typeof log.lastDate === 'string' ? log.lastDate : '',
                 sessionId: null,
-                unit: log.unit === 's' ? 's' : 'kg',
+                unit: getCanonicalUnitForExerciseName(name, log.unit),
                 weights: cleanWeights,
               },
             ],
@@ -629,11 +663,6 @@
   const recordsOverallMaxEl = document.getElementById('records-overall-max');
   const btnDeleteAllRecordsEl = document.getElementById('btn-delete-all-records');
 
-  const workoutTimerDisplayEl = document.getElementById('workout-timer-display');
-  const workoutTimerStatusEl = document.getElementById('workout-timer-status');
-  const btnWorkoutTimerToggleEl = document.getElementById('btn-workout-timer-toggle');
-  const btnWorkoutTimerResetEl = document.getElementById('btn-workout-timer-reset');
-
   const introSplashEl = document.getElementById('intro-splash');
 
   const completionModalEl = document.getElementById('completion-modal');
@@ -737,7 +766,7 @@
     }
   }
 
-  // ==================== BOTTOM WORKOUT DURATION TIMER ====================
+  // ==================== COMPACT WORKOUT DURATION TIMER ====================
   function getWorkoutTimerElapsedMs() {
     if (workoutTimer.running && typeof workoutTimer.startedAt === 'number') {
       return Math.max(0, workoutTimer.accumulatedMs + (Date.now() - workoutTimer.startedAt));
@@ -765,24 +794,24 @@
   }
 
   function renderWorkoutTimer() {
-    if (!workoutTimerDisplayEl) return;
+    const timerBarEl = document.getElementById('workout-timer-section');
+    const displayEl = document.getElementById('workout-timer-display');
+    const toggleBtnEl = document.getElementById('btn-workout-timer-toggle');
+    if (!displayEl || !toggleBtnEl) return;
+
     const elapsedMs = getWorkoutTimerElapsedMs();
-    workoutTimerDisplayEl.textContent = formatHHMMSS(elapsedMs);
+    displayEl.textContent = formatHHMMSS(elapsedMs);
 
-    workoutTimerStatusEl.classList.toggle('is-running', workoutTimer.running);
-    workoutTimerStatusEl.classList.toggle('is-paused', !workoutTimer.running && elapsedMs > 0);
-    workoutTimerStatusEl.textContent = workoutTimer.running
-      ? '計時中'
-      : elapsedMs > 0
-        ? '已暫停'
-        : '準備中';
+    if (timerBarEl) {
+      timerBarEl.classList.toggle('is-running', workoutTimer.running);
+    }
 
-    btnWorkoutTimerToggleEl.classList.toggle('is-running', workoutTimer.running);
-    btnWorkoutTimerToggleEl.textContent = workoutTimer.running
-      ? '暫停計時'
+    toggleBtnEl.classList.toggle('is-running', workoutTimer.running);
+    toggleBtnEl.textContent = workoutTimer.running
+      ? '暫停'
       : elapsedMs > 0
-        ? '繼續計時'
-        : '開始計時';
+        ? '繼續'
+        : '開始';
   }
 
   function toggleWorkoutTimer() {
@@ -1173,7 +1202,7 @@
 
     function addSample(name, weight, dateStr, unit) {
       if (weight === null) return;
-      const cleanUnit = unit === 's' ? 's' : 'kg';
+      const cleanUnit = getCanonicalUnitForExerciseName(name, unit);
       if (!map.has(name)) {
         map.set(name, {
           name,
@@ -1188,7 +1217,7 @@
         if (weight < entry.min) entry.min = weight;
         if (weight > entry.max) entry.max = weight;
         entry.count += 1;
-        if (cleanUnit === 's') entry.unit = 's';
+        entry.unit = cleanUnit;
         if (dateStr && (!entry.lastDate || dateStr > entry.lastDate)) {
           entry.lastDate = dateStr;
         }
@@ -1208,8 +1237,10 @@
       });
     });
 
+    const unitOrder = { kg: 0, 下: 1, s: 2 };
     return Array.from(map.values()).sort((a, b) => {
-      if (a.unit !== b.unit) return a.unit === 'kg' ? -1 : 1;
+      const orderDiff = (unitOrder[a.unit] ?? 3) - (unitOrder[b.unit] ?? 3);
+      if (orderDiff !== 0) return orderDiff;
       return b.max - a.max || a.name.localeCompare(b.name, 'zh-Hant');
     });
   }
@@ -1445,6 +1476,28 @@
     return bar;
   }
 
+  function createMiniWorkoutTimerBar() {
+    const bar = document.createElement('div');
+    bar.className = 'mini-timer-bar';
+    bar.id = 'workout-timer-section';
+    bar.setAttribute('aria-label', '訓練時間計時器');
+    bar.innerHTML = `
+      <span class="mini-timer-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+      </span>
+      <span class="mini-timer-clock" id="workout-timer-display" aria-live="off">00:00:00</span>
+      <button type="button" class="mini-timer-toggle-btn" id="btn-workout-timer-toggle">開始</button>
+      <button type="button" class="mini-timer-reset-btn" id="btn-workout-timer-reset">重設</button>
+    `;
+
+    const toggleBtn = bar.querySelector('#btn-workout-timer-toggle');
+    const resetBtn = bar.querySelector('#btn-workout-timer-reset');
+    toggleBtn.addEventListener('click', toggleWorkoutTimer);
+    resetBtn.addEventListener('click', resetWorkoutTimer);
+
+    return bar;
+  }
+
   // ==================== WORKOUT PLANS TAB RENDERING ====================
   function openPlan(planId) {
     if (!WORKOUT_PLANS[planId]) return;
@@ -1517,8 +1570,12 @@
       <h3 class="session-title">${session.title}</h3>
     `;
 
-    // Place kg <-> lb converter in the top-right of each session content box
-    head.append(titleWrap, createUnitConverterBar());
+    // Place compact mini workout timer + kg <-> lb converter in the top-right of each session content box
+    const toolsWrap = document.createElement('div');
+    toolsWrap.className = 'session-head-tools';
+    toolsWrap.append(createUnitConverterBar(), createMiniWorkoutTimerBar());
+
+    head.append(titleWrap, toolsWrap);
 
     const ul = document.createElement('ul');
     ul.className = 'exercise-list';
@@ -1559,10 +1616,12 @@
       function buildSetsGrid(subItem) {
         const setsGrid = document.createElement('div');
         setsGrid.className = 'sets-grid';
-        setsGrid.setAttribute(
-          'aria-label',
-          `${subItem.name} 每組訓練${subItem.unit === 's' ? '秒數' : '重量'}`
-        );
+        const metricLabel =
+          subItem.unit === 's' ? '秒數' : subItem.unit === '下' ? '次數' : '重量';
+        const metricAriaUnit =
+          subItem.unit === 's' ? '秒數（s）' : subItem.unit === '下' ? '次數（下）' : '重量（公斤）';
+
+        setsGrid.setAttribute('aria-label', `${subItem.name} 每組訓練${metricLabel}`);
 
         for (let sIdx = 0; sIdx < subItem.setCount; sIdx += 1) {
           const slotKey = `${subItem.slotPrefix}-${sIdx}`;
@@ -1580,7 +1639,7 @@
           const input = document.createElement('input');
           input.type = 'number';
           input.inputMode = 'decimal';
-          input.step = subItem.unit === 's' ? '1' : '0.5';
+          input.step = subItem.unit === 'kg' ? '0.5' : '1';
           input.min = '0';
           input.placeholder = '—';
           input.className = 'set-weight-input';
@@ -1588,7 +1647,7 @@
           input.dataset.slotKey = slotKey;
           input.setAttribute(
             'aria-label',
-            `${subItem.name} 第 ${sIdx + 1} 組${subItem.unit === 's' ? '秒數（s）' : '重量（公斤）'}`
+            `${subItem.name} 第 ${sIdx + 1} 組${metricAriaUnit}`
           );
           input.addEventListener('input', () => {
             const valStr = input.value.trim();
@@ -1724,6 +1783,9 @@
       box.append(titleRow, stepsRow);
       milestonesGridEl.appendChild(box);
     });
+
+    // Immediately sync compact mini timer state inside the rendered session header
+    renderWorkoutTimer();
   }
 
   // ==================== RECORDS TAB RENDERING (紀錄) ====================
@@ -1736,7 +1798,7 @@
       recordsContentEl.innerHTML = `
         <section class="surface records-empty-card">
           <h3>目前尚無訓練重量紀錄</h3>
-          <p>前往「課表」分頁輸入各組訓練重量（kg）並點擊下方「完成課表」，系統就會自動整理每個動作的最輕重量與最重重量。</p>
+          <p>前往「課表」分頁輸入各組訓練重量（kg）、秒數（s）或次數（下），並點擊下方「完成課表」，系統就會自動整理每個動作的最低與最高紀錄。</p>
           <button type="button" class="sync-checkin-btn" id="btn-go-plans-from-records">前往課表開始紀錄 →</button>
         </section>
       `;
@@ -1746,7 +1808,7 @@
       return;
     }
 
-    const kgRecords = records.filter((r) => r.unit !== 's');
+    const kgRecords = records.filter((r) => r.unit === 'kg');
     if (kgRecords.length > 0) {
       const overallMax = Math.max(...kgRecords.map((r) => r.max));
       recordsOverallMaxEl.textContent = `${formatWeightNumber(overallMax)} kg`;
@@ -1769,9 +1831,10 @@
       const card = document.createElement('article');
       card.className = 'record-exercise-card';
       const isSeconds = rec.unit === 's';
-      const minLabel = isSeconds ? '最短秒數' : '最輕重量';
-      const maxLabel = isSeconds ? '最長秒數' : '最重重量';
-      const unitText = isSeconds ? 's' : 'kg';
+      const isReps = rec.unit === '下';
+      const minLabel = isSeconds ? '最短秒數' : isReps ? '最少次數' : '最輕重量';
+      const maxLabel = isSeconds ? '最長秒數' : isReps ? '最多次數' : '最重重量';
+      const unitText = isSeconds ? 's' : isReps ? '下' : 'kg';
 
       card.innerHTML = `
         <div class="record-ex-top">
@@ -1976,13 +2039,6 @@
     showToast('已將本週訓練天數歸零為 0 天');
   });
 
-  if (btnWorkoutTimerToggleEl) {
-    btnWorkoutTimerToggleEl.addEventListener('click', toggleWorkoutTimer);
-  }
-  if (btnWorkoutTimerResetEl) {
-    btnWorkoutTimerResetEl.addEventListener('click', resetWorkoutTimer);
-  }
-
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       tickClock();
@@ -2025,8 +2081,8 @@
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Bounce-in takes 760ms, then hold merged "mFit" in center for ~1000ms
-    const totalVisibleMs = prefersReducedMotion ? 1000 : 1760;
+    // Bounce-in takes 760ms, then hold merged "mFit" in center for 3000ms (3 seconds)
+    const totalVisibleMs = prefersReducedMotion ? 3000 : 3760;
     holdTimerId = setTimeout(dismissIntroSplash, totalVisibleMs);
 
     introSplashEl.addEventListener('click', dismissIntroSplash, { once: true });

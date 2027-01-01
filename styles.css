@@ -1172,13 +1172,101 @@ input {
   color: var(--ink);
 }
 
+/* Top-right compact tools (mini workout timer + kg <-> lb converter) in each session card */
+.session-head-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.mini-timer-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(254, 241, 246, 0.94), rgba(239, 247, 254, 0.96));
+  border: 1px solid rgba(242, 159, 187, 0.65);
+}
+
+.mini-timer-icon {
+  color: var(--pink-400);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mini-timer-clock {
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  min-width: 72px;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.mini-timer-bar.is-running .mini-timer-clock {
+  border-color: var(--pink-300);
+  color: var(--pink-600);
+}
+
+.mini-timer-toggle-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 4px 9px;
+  background: linear-gradient(135deg, var(--pink-400), var(--blue-400));
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+
+.mini-timer-toggle-btn:hover {
+  filter: brightness(1.05);
+}
+
+.mini-timer-toggle-btn.is-running {
+  background: #ffffff;
+  color: var(--pink-600);
+  border: 1px solid var(--pink-200);
+}
+
+.mini-timer-reset-btn {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink-muted);
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mini-timer-reset-btn:hover {
+  color: var(--pink-600);
+  border-color: var(--pink-200);
+}
+
 /* Compact KG <-> LB Unit Converter in top-right of each session card */
 .unit-converter-bar {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 7px 11px;
+  padding: 6px 10px;
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(254, 241, 246, 0.92), rgba(239, 247, 254, 0.96));
   border: 1px solid rgba(184, 220, 250, 0.9);
