@@ -1498,6 +1498,39 @@
     return bar;
   }
 
+  function buildExerciseGuideUrl(exerciseName) {
+    const query = `${String(exerciseName || '').trim()} 如何做`;
+    return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+  }
+
+  function createExerciseGuideLink(exerciseName, className) {
+    const link = document.createElement('a');
+    link.className = `${className} exercise-guide-link`;
+    link.href = buildExerciseGuideUrl(exerciseName);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = `在 Google 搜尋「${exerciseName} 如何做」動作講解`;
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = exerciseName;
+
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('width', '13');
+    icon.setAttribute('height', '13');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '2.2');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.classList.add('exercise-guide-icon');
+    icon.innerHTML = '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>';
+
+    link.append(labelSpan, icon);
+    return link;
+  }
+
   // ==================== WORKOUT PLANS TAB RENDERING ====================
   function openPlan(planId) {
     if (!WORKOUT_PLANS[planId]) return;
@@ -1538,21 +1571,22 @@
       planDetailRulesEl.appendChild(p);
     });
 
-    // Session selector tabs (NO「全部課表」option)
+    // Session selector buttons + compact workout timer placed right of the last button, aligned with the card below
     planDayFilterEl.innerHTML = '';
+    planDayFilterEl.classList.toggle('is-compact-tabs', plan.sessions.length >= 4);
     plan.sessions.forEach((session) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `day-filter-btn${activeSessionId === session.id ? ' is-active' : ''}`;
       btn.textContent = `【${session.code}】${session.title}`;
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', String(activeSessionId === session.id));
+      btn.setAttribute('aria-pressed', String(activeSessionId === session.id));
       btn.addEventListener('click', () => {
         activeSessionId = session.id;
         renderPlansTab();
       });
       planDayFilterEl.appendChild(btn);
     });
+    planDayFilterEl.appendChild(createMiniWorkoutTimerBar());
 
     // Render the active session card
     planDaysListEl.innerHTML = '';
@@ -1570,12 +1604,8 @@
       <h3 class="session-title">${session.title}</h3>
     `;
 
-    // Place compact mini workout timer + kg <-> lb converter in the top-right of each session content box
-    const toolsWrap = document.createElement('div');
-    toolsWrap.className = 'session-head-tools';
-    toolsWrap.append(createUnitConverterBar(), createMiniWorkoutTimerBar());
-
-    head.append(titleWrap, toolsWrap);
+    // Place kg <-> lb converter in the top-right of each session content box
+    head.append(titleWrap, createUnitConverterBar());
 
     const ul = document.createElement('ul');
     ul.className = 'exercise-list';
@@ -1592,11 +1622,18 @@
 
       const nameGroup = document.createElement('div');
       nameGroup.className = 'ex-name-group';
-      nameGroup.innerHTML = `
-        <span class="ex-num">${idx + 1}.</span>
-        <span class="exercise-name">${ex.name}</span>
-        ${ex.core ? '<span class="ex-core-tag">力量精華</span>' : ''}
-      `;
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'ex-num';
+      numSpan.textContent = `${idx + 1}.`;
+      nameGroup.append(numSpan, createExerciseGuideLink(ex.name, 'exercise-name'));
+
+      if (ex.core) {
+        const coreTag = document.createElement('span');
+        coreTag.className = 'ex-core-tag';
+        coreTag.textContent = '力量精華';
+        nameGroup.appendChild(coreTag);
+      }
 
       const setsBadge = document.createElement('span');
       setsBadge.className = 'ex-prescription';
@@ -1688,10 +1725,12 @@
 
           const subHead = document.createElement('div');
           subHead.className = 'sub-exercise-header';
-          subHead.innerHTML = `
-            <span class="sub-exercise-badge">動作 ${String.fromCharCode(65 + subIdx)}</span>
-            <span class="sub-exercise-name">${sub.name}</span>
-          `;
+
+          const subBadge = document.createElement('span');
+          subBadge.className = 'sub-exercise-badge';
+          subBadge.textContent = `動作 ${String.fromCharCode(65 + subIdx)}`;
+
+          subHead.append(subBadge, createExerciseGuideLink(sub.name, 'sub-exercise-name'));
 
           group.append(subHead, buildSetsGrid(sub));
           subWrap.appendChild(group);
@@ -2058,6 +2097,10 @@
       return;
     }
 
+    const TOTAL_INTRO_MS = 4000;
+    const FADE_OUT_MS = 420;
+    const fadeStartMs = Math.max(0, TOTAL_INTRO_MS - FADE_OUT_MS);
+
     let dismissed = false;
     let holdTimerId = null;
     let hideTimerId = null;
@@ -2074,16 +2117,11 @@
       hideTimerId = setTimeout(() => {
         introSplashEl.hidden = true;
         hideTimerId = null;
-      }, 440);
+      }, FADE_OUT_MS);
     }
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // Bounce-in takes 760ms, then hold merged "mFit" in center for 3000ms (3 seconds)
-    const totalVisibleMs = prefersReducedMotion ? 3000 : 3760;
-    holdTimerId = setTimeout(dismissIntroSplash, totalVisibleMs);
+    // Overall intro splash appearance duration = 4000ms (bounce-in + center hold + 420ms fade-out)
+    holdTimerId = setTimeout(dismissIntroSplash, fadeStartMs);
 
     introSplashEl.addEventListener('click', dismissIntroSplash, { once: true });
   }
