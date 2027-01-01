@@ -634,6 +634,8 @@
   const btnWorkoutTimerToggleEl = document.getElementById('btn-workout-timer-toggle');
   const btnWorkoutTimerResetEl = document.getElementById('btn-workout-timer-reset');
 
+  const introSplashEl = document.getElementById('intro-splash');
+
   const completionModalEl = document.getElementById('completion-modal');
   const completionModalDurationEl = document.getElementById('completion-modal-duration');
   const completionModalDescEl = document.getElementById('completion-modal-desc');
@@ -1993,7 +1995,45 @@
     renderWorkoutTimer();
   });
 
+  // ==================== MFIT INTRO SPLASH ====================
+  function initIntroSplash() {
+    if (!introSplashEl) {
+      document.body.classList.remove('is-intro-active');
+      return;
+    }
+
+    let dismissed = false;
+    let holdTimerId = null;
+    let hideTimerId = null;
+
+    function dismissIntroSplash() {
+      if (dismissed) return;
+      dismissed = true;
+      if (holdTimerId) {
+        clearTimeout(holdTimerId);
+        holdTimerId = null;
+      }
+      introSplashEl.classList.add('is-leaving');
+      document.body.classList.remove('is-intro-active');
+      hideTimerId = setTimeout(() => {
+        introSplashEl.hidden = true;
+        hideTimerId = null;
+      }, 440);
+    }
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Bounce-in takes 760ms, then hold merged "mFit" in center for ~1000ms
+    const totalVisibleMs = prefersReducedMotion ? 1000 : 1760;
+    holdTimerId = setTimeout(dismissIntroSplash, totalVisibleMs);
+
+    introSplashEl.addEventListener('click', dismissIntroSplash, { once: true });
+  }
+
   // ==================== INITIALIZE ====================
+  initIntroSplash();
   renderAll(nowRef);
   setInterval(tickClock, 1000);
   setInterval(() => {
