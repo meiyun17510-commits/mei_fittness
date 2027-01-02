@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body class="is-intro-active">
   <!-- Intro Splash Animation: m & Fit each hop 3 times from left/right, 4s total duration -->
@@ -41,8 +41,18 @@
         <button type="button" class="nav-tab-btn" id="tab-btn-records" data-tab="records" role="tab" aria-selected="false" aria-controls="panel-records">紀錄</button>
       </nav>
 
-      <div class="today-chip" id="topbar-today" aria-live="polite">
-        <span class="today-chip-date" id="topbar-date-text">載入日期中…</span>
+      <div class="topbar-actions">
+        <div class="today-chip" id="topbar-today" aria-live="polite">
+          <span class="today-chip-date" id="topbar-date-text">載入日期中…</span>
+        </div>
+
+        <button type="button" class="settings-nav-btn" id="btn-open-settings" aria-label="開啟設定" aria-haspopup="dialog" aria-controls="settings-modal">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>設定</span>
+        </button>
       </div>
     </div>
   </header>
@@ -293,8 +303,58 @@
     </div>
   </div>
 
+  <!-- Settings Modal: Backup Export / Import -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal-card settings-modal-card">
+      <button type="button" class="modal-close-btn" id="btn-close-settings" aria-label="關閉設定">×</button>
+      <div class="settings-modal-head">
+        <div class="settings-icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </div>
+        <div>
+          <h2 id="settings-modal-title" class="settings-modal-title">設定</h2>
+          <p class="settings-modal-subtitle">備份或還原你的訓練紀錄，方便換新手機或跨裝置轉移。</p>
+        </div>
+      </div>
+
+      <div class="settings-summary-pill" id="settings-data-summary">目前本機紀錄：計算中…</div>
+
+      <section class="settings-section" aria-labelledby="settings-backup-heading">
+        <h3 id="settings-backup-heading" class="settings-section-title">資料備份與還原</h3>
+        <div class="settings-actions-grid">
+          <button type="button" class="settings-action-btn settings-export-btn" id="btn-export-backup">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>備份匯出</span>
+          </button>
+
+          <button type="button" class="settings-action-btn settings-import-btn" id="btn-import-backup">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>備份匯入</span>
+          </button>
+        </div>
+        <input type="file" id="input-import-backup" accept="application/json,.json" hidden />
+        <p class="settings-status-msg" id="settings-status-msg" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <div class="settings-tip-box">
+        <strong>換手機轉移方式：</strong>在舊裝置點選「備份匯出」下載 <code>.json</code> 檔案，傳至新裝置後點選「備份匯入」即可完整保留日曆打卡、重訓重量與里程碑紀錄。
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
