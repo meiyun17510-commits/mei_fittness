@@ -1831,7 +1831,7 @@
       planDetailRulesEl.appendChild(p);
     });
 
-    // Session selector buttons + compact workout timer placed right of the last button, aligned with the card below
+    // Session selector buttons + centered compact workout timer row below the buttons
     planDayFilterEl.innerHTML = '';
     planDayFilterEl.classList.toggle('is-compact-tabs', plan.sessions.length >= 4);
     plan.sessions.forEach((session) => {
@@ -1846,7 +1846,10 @@
       });
       planDayFilterEl.appendChild(btn);
     });
-    planDayFilterEl.appendChild(createMiniWorkoutTimerBar());
+    const timerRow = document.createElement('div');
+    timerRow.className = 'plan-timer-row';
+    timerRow.appendChild(createMiniWorkoutTimerBar());
+    planDayFilterEl.appendChild(timerRow);
 
     // Render the active session card
     planDaysListEl.innerHTML = '';
