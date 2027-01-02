@@ -671,6 +671,15 @@
   const btnCloseModalEl = document.getElementById('btn-close-modal');
   const btnModalConfirmEl = document.getElementById('btn-modal-confirm');
 
+  const btnOpenSettingsEl = document.getElementById('btn-open-settings');
+  const settingsModalEl = document.getElementById('settings-modal');
+  const btnCloseSettingsEl = document.getElementById('btn-close-settings');
+  const settingsDataSummaryEl = document.getElementById('settings-data-summary');
+  const btnExportBackupEl = document.getElementById('btn-export-backup');
+  const btnImportBackupEl = document.getElementById('btn-import-backup');
+  const inputImportBackupEl = document.getElementById('input-import-backup');
+  const settingsStatusMsgEl = document.getElementById('settings-status-msg');
+
   let toastTimer = null;
   function showToast(message) {
     toastEl.textContent = message;
@@ -1191,6 +1200,250 @@
   function closeCompletionModal() {
     completionModalEl.hidden = true;
     stopFireworks();
+  }
+
+  // ==================== SETTINGS MODAL & BACKUP EXPORT / IMPORT ====================
+  function setSettingsStatus(message, type = 'success') {
+    if (!settingsStatusMsgEl) return;
+    if (!message) {
+      settingsStatusMsgEl.hidden = true;
+      settingsStatusMsgEl.textContent = '';
+      settingsStatusMsgEl.classList.remove('is-success', 'is-error');
+      return;
+    }
+    settingsStatusMsgEl.textContent = message;
+    settingsStatusMsgEl.classList.remove('is-success', 'is-error');
+    settingsStatusMsgEl.classList.add(type === 'error' ? 'is-error' : 'is-success');
+    settingsStatusMsgEl.hidden = false;
+  }
+
+  function countLocalSummary() {
+    const trainedDates = new Set();
+    if (state && state.historyTrained && typeof state.historyTrained === 'object') {
+      Object.entries(state.historyTrained).forEach(([k, v]) => {
+        if (v) trainedDates.add(k);
+      });
+    }
+    if (state && Array.isArray(state.weeklyTrained)) {
+      state.weeklyTrained.forEach((k) => {
+        if (typeof k === 'string') trainedDates.add(k);
+      });
+    }
+    const loggedExercises = Object.keys((plansProgress && plansProgress.exerciseLogs) || {}).length;
+    const savedWeights = Object.keys((plansProgress && plansProgress.lastWeights) || {}).length;
+    const reachedMilestones = Object.keys((plansProgress && plansProgress.milestones) || {}).length;
+    return {
+      trainedDays: trainedDates.size,
+      loggedExercises,
+      savedWeights,
+      reachedMilestones,
+      hasAny: trainedDates.size > 0 || loggedExercises > 0 || savedWeights > 0 || reachedMilestones > 0,
+    };
+  }
+
+  function updateSettingsSummary() {
+    if (!settingsDataSummaryEl) return;
+    const summary = countLocalSummary();
+    settingsDataSummaryEl.textContent = `目前本機紀錄：已打卡 ${summary.trainedDays} 天 · 已紀錄 ${summary.loggedExercises} 項動作`;
+  }
+
+  function openSettingsModal() {
+    if (!settingsModalEl) return;
+    ensureCurrentWeekUpToDate(new Date());
+    updateSettingsSummary();
+    setSettingsStatus('');
+    settingsModalEl.hidden = false;
+    if (btnExportBackupEl) btnExportBackupEl.focus();
+  }
+
+  function closeSettingsModal() {
+    if (!settingsModalEl) return;
+    settingsModalEl.hidden = true;
+    if (btnOpenSettingsEl) btnOpenSettingsEl.focus();
+  }
+
+  function buildBackupPayload(now = new Date()) {
+    return {
+      app: 'mFit',
+      schemaVersion: 1,
+      exportedAt: now.toISOString(),
+      data: {
+        trainingState: {
+          weekKey: state.weekKey,
+          weeklyTrained: Array.isArray(state.weeklyTrained) ? [...state.weeklyTrained] : [],
+          historyTrained: state.historyTrained && typeof state.historyTrained === 'object' ? { ...state.historyTrained } : {},
+        },
+        plansProgress: {
+          lastActiveDate: plansProgress.lastActiveDate,
+          checked: {},
+          milestones: plansProgress.milestones && typeof plansProgress.milestones === 'object' ? { ...plansProgress.milestones } : {},
+          currentWeights: plansProgress.currentWeights && typeof plansProgress.currentWeights === 'object' ? { ...plansProgress.currentWeights } : {},
+          lastWeights: plansProgress.lastWeights && typeof plansProgress.lastWeights === 'object' ? { ...plansProgress.lastWeights } : {},
+          preTodayLastWeights: plansProgress.preTodayLastWeights && typeof plansProgress.preTodayLastWeights === 'object' ? { ...plansProgress.preTodayLastWeights } : {},
+          exerciseLogs: plansProgress.exerciseLogs && typeof plansProgress.exerciseLogs === 'object' ? plansProgress.exerciseLogs : {},
+          committedSnapshots: plansProgress.committedSnapshots && typeof plansProgress.committedSnapshots === 'object' ? { ...plansProgress.committedSnapshots } : {},
+        },
+        workoutTimer: {
+          accumulatedMs: getWorkoutTimerElapsedMs(now.getTime()),
+          running: false,
+          startedAt: null,
+        },
+      },
+    };
+  }
+
+  function exportBackupFile() {
+    const now = new Date();
+    ensureCurrentWeekUpToDate(now);
+    const payload = buildBackupPayload(now);
+    const fileName = `mfit-backup-${formatDateKey(now)}.json`;
+    const jsonText = JSON.stringify(payload, null, 2);
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setSettingsStatus(`已匯出備份檔：${fileName}`, 'success');
+    showToast('已匯出 mFit 備份檔');
+  }
+
+  function parseMaybeJsonObject(val) {
+    if (val && typeof val === 'object' && !Array.isArray(val)) return val;
+    if (typeof val === 'string') {
+      try {
+        const parsed = JSON.parse(val);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  function parseBackupPayload(rawText) {
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new Error('檔案不是有效的 JSON 格式，請選擇由 mFit 匯出的備份檔。');
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('備份檔格式不正確，請確認選擇的是 mFit 備份檔。');
+    }
+
+    let trainingState = null;
+    let plansData = null;
+    let timerData = null;
+
+    if (parsed.app === 'mFit' && parsed.data && typeof parsed.data === 'object') {
+      trainingState = parseMaybeJsonObject(parsed.data.trainingState);
+      plansData = parseMaybeJsonObject(parsed.data.plansProgress);
+      timerData = parseMaybeJsonObject(parsed.data.workoutTimer);
+    } else if (
+      Object.prototype.hasOwnProperty.call(parsed, STORAGE_KEY) ||
+      Object.prototype.hasOwnProperty.call(parsed, PLANS_STORAGE_KEY)
+    ) {
+      trainingState = parseMaybeJsonObject(parsed[STORAGE_KEY]);
+      plansData = parseMaybeJsonObject(parsed[PLANS_STORAGE_KEY]);
+      timerData = parseMaybeJsonObject(parsed[TIMER_STORAGE_KEY]);
+    } else {
+      throw new Error('這不是 mFit 的備份檔案，無法匯入。');
+    }
+
+    if (!trainingState && !plansData) {
+      throw new Error('備份檔中沒有找到有效的訓練紀錄資料。');
+    }
+
+    return {
+      trainingState,
+      plansProgress: plansData,
+      workoutTimer: timerData,
+      exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null,
+    };
+  }
+
+  function formatBackupTimestampZh(isoStr) {
+    if (!isoStr) return '';
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}/${pad(dt.getMonth() + 1)}/${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  }
+
+  function importBackupFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const rawText = typeof reader.result === 'string' ? reader.result : '';
+        const backup = parseBackupPayload(rawText);
+        const currentSummary = countLocalSummary();
+        const backupTimeLabel = formatBackupTimestampZh(backup.exportedAt);
+        const timeHint = backupTimeLabel ? `\n備份時間：${backupTimeLabel}` : '';
+
+        if (currentSummary.hasAny) {
+          const ok = window.confirm(
+            `確定要匯入這個備份檔嗎？\n這將會覆蓋目前裝置上的打卡與訓練紀錄。${timeHint}`
+          );
+          if (!ok) {
+            setSettingsStatus('已取消匯入，保留原本的本機紀錄。', 'success');
+            return;
+          }
+        }
+
+        const now = new Date();
+
+        if (backup.trainingState) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.trainingState));
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+
+        if (backup.plansProgress) {
+          localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(backup.plansProgress));
+        } else {
+          localStorage.removeItem(PLANS_STORAGE_KEY);
+        }
+
+        if (backup.workoutTimer) {
+          const safeTimer = {
+            accumulatedMs: Math.max(0, Number(backup.workoutTimer.accumulatedMs) || 0),
+            running: false,
+            startedAt: null,
+          };
+          localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(safeTimer));
+        } else {
+          localStorage.removeItem(TIMER_STORAGE_KEY);
+        }
+
+        state = loadState(now);
+        plansProgress = loadPlansProgress(now);
+        workoutTimer = loadWorkoutTimerState();
+        nowRef = now;
+        lastSeenDateKey = formatDateKey(now);
+
+        renderAll(now);
+        updateSettingsSummary();
+        setSettingsStatus('已成功匯入備份並還原所有紀錄！', 'success');
+        showToast('備份匯入成功，紀錄已更新');
+      } catch (err) {
+        const msg = err && err.message ? err.message : '匯入失敗，請確認備份檔案是否完整。';
+        setSettingsStatus(msg, 'error');
+        showToast('備份匯入失敗');
+      }
+    };
+    reader.onerror = () => {
+      setSettingsStatus('讀取檔案時發生錯誤，請重新嘗試。', 'error');
+      showToast('無法讀取選擇的檔案');
+    };
+    reader.readAsText(file, 'utf-8');
   }
 
   /**
@@ -2028,6 +2281,36 @@
   btnCloseModalEl.addEventListener('click', closeCompletionModal);
   btnModalConfirmEl.addEventListener('click', closeCompletionModal);
 
+  if (btnOpenSettingsEl) {
+    btnOpenSettingsEl.addEventListener('click', openSettingsModal);
+  }
+  if (btnCloseSettingsEl) {
+    btnCloseSettingsEl.addEventListener('click', closeSettingsModal);
+  }
+  if (settingsModalEl) {
+    settingsModalEl.addEventListener('click', (e) => {
+      if (e.target === settingsModalEl) {
+        closeSettingsModal();
+      }
+    });
+  }
+  if (btnExportBackupEl) {
+    btnExportBackupEl.addEventListener('click', exportBackupFile);
+  }
+  if (btnImportBackupEl && inputImportBackupEl) {
+    btnImportBackupEl.addEventListener('click', () => {
+      inputImportBackupEl.value = '';
+      inputImportBackupEl.click();
+    });
+    inputImportBackupEl.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        importBackupFile(file);
+      }
+      e.target.value = '';
+    });
+  }
+
   window.addEventListener('resize', () => {
     if (!completionModalEl.hidden) {
       resizeFireworksCanvas();
@@ -2041,8 +2324,12 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !completionModalEl.hidden) {
-      closeCompletionModal();
+    if (e.key === 'Escape') {
+      if (settingsModalEl && !settingsModalEl.hidden) {
+        closeSettingsModal();
+      } else if (!completionModalEl.hidden) {
+        closeCompletionModal();
+      }
     }
   });
 
