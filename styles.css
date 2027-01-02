@@ -1137,8 +1137,14 @@ input {
   margin-bottom: 18px;
 }
 
+.plan-timer-row {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
 .plan-day-filter .mini-timer-bar {
-  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -1151,17 +1157,6 @@ input {
   font-size: 0.79rem;
   letter-spacing: -0.02em;
   white-space: nowrap;
-}
-
-.plan-day-filter.is-compact-tabs .mini-timer-bar {
-  padding: 5px 8px;
-  gap: 5px;
-}
-
-.plan-day-filter.is-compact-tabs .mini-timer-clock {
-  font-size: 0.84rem;
-  min-width: 66px;
-  padding: 2px 6px;
 }
 
 .day-filter-btn {
@@ -1242,7 +1237,7 @@ input {
   color: var(--ink);
 }
 
-/* Compact workout timer aligned right of the day-switch buttons */
+/* Compact workout timer centered below the day-switch buttons */
 .mini-timer-bar {
   display: inline-flex;
   align-items: center;
