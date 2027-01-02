@@ -1921,6 +1921,9 @@
 
       // Build set input grid for a single item or each sub-item in A + B exercises
       function buildSetsGrid(subItem) {
+        const setsSection = document.createElement('div');
+        setsSection.className = 'sets-section';
+
         const setsGrid = document.createElement('div');
         setsGrid.className = 'sets-grid';
         const metricLabel =
@@ -1929,6 +1932,9 @@
           subItem.unit === 's' ? '秒數（s）' : subItem.unit === '下' ? '次數（下）' : '重量（公斤）';
 
         setsGrid.setAttribute('aria-label', `${subItem.name} 每組訓練${metricLabel}`);
+
+        const slotInputs = [];
+        const slotElements = [];
 
         for (let sIdx = 0; sIdx < subItem.setCount; sIdx += 1) {
           const slotKey = `${subItem.slotPrefix}-${sIdx}`;
@@ -1979,9 +1985,67 @@
 
           slot.append(setLabel, input, unitSpan, lastSpan);
           setsGrid.appendChild(slot);
+          slotInputs.push(input);
+          slotElements.push(slot);
         }
 
-        return setsGrid;
+        if (subItem.setCount > 1) {
+          const setsToolbar = document.createElement('div');
+          setsToolbar.className = 'sets-toolbar';
+
+          const sameWeightBtn = document.createElement('button');
+          sameWeightBtn.type = 'button';
+          sameWeightBtn.className = 'same-weight-btn';
+          sameWeightBtn.dataset.slotPrefix = subItem.slotPrefix;
+          sameWeightBtn.setAttribute(
+            'aria-label',
+            `將 ${subItem.name} 第 1 組的數字自動填入以下空白組數`
+          );
+          sameWeightBtn.title = '將第 1 組的數字自動填入以下組數的空白欄位';
+          sameWeightBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg><span>同重量</span>';
+
+          sameWeightBtn.addEventListener('click', () => {
+            const firstInput = slotInputs[0];
+            const firstRaw = firstInput ? firstInput.value.trim() : '';
+            if (firstRaw === '' || parseValidWeight(firstRaw) === null) {
+              showToast('請先在第 1 組輸入數字');
+              if (firstInput) firstInput.focus();
+              return;
+            }
+
+            let filledCount = 0;
+            for (let sIdx = 1; sIdx < subItem.setCount; sIdx += 1) {
+              const targetInput = slotInputs[sIdx];
+              if (!targetInput || targetInput.value.trim() !== '') continue;
+
+              const targetSlotKey = `${subItem.slotPrefix}-${sIdx}`;
+              targetInput.value = firstRaw;
+              delete plansProgress.committedSnapshots[targetSlotKey];
+              plansProgress.currentWeights[targetSlotKey] = firstRaw;
+              filledCount += 1;
+
+              const targetSlotEl = slotElements[sIdx];
+              if (targetSlotEl) {
+                targetSlotEl.classList.add('is-autofilled');
+                setTimeout(() => targetSlotEl.classList.remove('is-autofilled'), 650);
+              }
+            }
+
+            if (filledCount > 0) {
+              savePlansProgress();
+              showToast(`已將第 1 組（${firstRaw} ${subItem.unit}）填入 ${filledCount} 個空白組數`);
+            } else {
+              showToast('以下組數皆已有數值，無空白欄位可填入');
+            }
+          });
+
+          setsToolbar.appendChild(sameWeightBtn);
+          setsSection.appendChild(setsToolbar);
+        }
+
+        setsSection.appendChild(setsGrid);
+        return setsSection;
       }
 
       if (subItems.length > 1) {
